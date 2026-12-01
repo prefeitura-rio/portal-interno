@@ -1,92 +1,124 @@
 'use client'
 
+import { loadDepartment, normalizeCdUa } from '@/lib/department-client'
 import type { Department } from '@/types/department'
-import { useCallback, useEffect, useState } from 'react'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
-// Cache for individual department lookups
-const departmentCache = new Map<
-  string,
-  { data: Department; timestamp: number }
->()
-const CACHE_DURATION = 5 * 60 * 1000 // 5 minutes
+/** Órgãos quase não mudam; evita refetch ao voltar para a listagem. */
+const DEPARTMENT_DETAIL_STALE_TIME_MS = 60 * 60 * 1000
+
+/** Mantém o nome na sessão mesmo depois de sair da tela. */
+const DEPARTMENT_DETAIL_GC_TIME_MS = 6 * 60 * 60 * 1000
+
+export function departmentDetailQueryKey(cdUa: string) {
+  return ['departments', 'detail', cdUa.trim()] as const
+}
+
+export class DepartmentLookupError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'DepartmentLookupError'
+    this.status = status
+  }
+}
+
+function isDefinitiveDepartmentError(error: unknown): boolean {
+  return (
+    error instanceof DepartmentLookupError &&
+    (error.status === 400 || error.status === 404)
+  )
+}
+
+/**
+ * Busca um órgão pelo cd_ua via `loadDepartment` (dedupe e cache de 404 na
+ * aba). 404 e id inválido rejeitam com `DepartmentLookupError` e não devem
+ * ser tentados de novo.
+ */
+export async function fetchDepartment(cdUa: string): Promise<Department> {
+  const normalizedId = normalizeCdUa(cdUa)
+
+  if (!normalizedId) {
+    throw new DepartmentLookupError('Invalid department id', 400)
+  }
+
+  try {
+    const result = await loadDepartment(normalizedId)
+    if (result.status === 'not_found') {
+      throw new DepartmentLookupError('Department not found', 404)
+    }
+    return result.data
+  } catch (error) {
+    if (error instanceof DepartmentLookupError) {
+      if (error.status !== 404) {
+        console.error('Error fetching department:', error)
+      }
+      throw error
+    }
+    console.error('Error fetching department:', error)
+    throw new DepartmentLookupError(
+      error instanceof Error ? error.message : 'Unknown error',
+      500
+    )
+  }
+}
+
+export function departmentDetailQueryOptions(cdUa: string) {
+  const normalizedId = cdUa.trim()
+
+  return queryOptions({
+    queryKey: departmentDetailQueryKey(normalizedId),
+    queryFn: () => fetchDepartment(normalizedId),
+    staleTime: DEPARTMENT_DETAIL_STALE_TIME_MS,
+    gcTime: DEPARTMENT_DETAIL_GC_TIME_MS,
+    retry: (failureCount, error) => {
+      if (isDefinitiveDepartmentError(error)) return false
+      return failureCount < 1
+    },
+  })
+}
 
 export function useDepartment(cd_ua: string | null | undefined) {
-  const [department, setDepartment] = useState<Department | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const trimmed = cd_ua?.trim() ?? ''
+  const normalizedId = normalizeCdUa(trimmed)
 
-  const fetchDepartment = useCallback(async (id: string) => {
-    const normalizedId = id.trim()
+  const query = useQuery({
+    ...departmentDetailQueryOptions(trimmed),
+    enabled: normalizedId !== null,
+  })
 
-    if (!/^\d+$/.test(normalizedId)) {
-      setDepartment(null)
-      setError('Invalid department id')
-      setLoading(false)
-      return
+  const refetch = () => {
+    if (!normalizedId) return
+    void query.refetch()
+  }
+
+  if (!trimmed) {
+    return {
+      department: null,
+      loading: false,
+      error: null,
+      refetch,
     }
+  }
 
-    try {
-      setLoading(true)
-      setError(null)
-
-      // Check cache first
-      const cached = departmentCache.get(normalizedId)
-      if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-        setDepartment(cached.data)
-        setLoading(false)
-        return
-      }
-
-      const response = await fetch(
-        `/api/departments/${encodeURIComponent(normalizedId)}`
-      )
-
-      if (response.status === 404) {
-        setDepartment(null)
-        setError('Department not found')
-        setLoading(false)
-        return
-      }
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch department')
-      }
-
-      const result = await response.json()
-
-      if (result.success && result.data) {
-        const deptData = result.data
-        setDepartment(deptData)
-        // Cache the result
-        departmentCache.set(normalizedId, {
-          data: deptData,
-          timestamp: Date.now(),
-        })
-      } else {
-        throw new Error('Invalid response format')
-      }
-    } catch (err) {
-      console.error('Error fetching department:', err)
-      setError(err instanceof Error ? err.message : 'Unknown error')
-    } finally {
-      setLoading(false)
+  if (!normalizedId) {
+    return {
+      department: null,
+      loading: false,
+      error: 'Invalid department id',
+      refetch,
     }
-  }, [])
-
-  useEffect(() => {
-    if (cd_ua) {
-      fetchDepartment(cd_ua)
-    } else {
-      setDepartment(null)
-      setLoading(false)
-      setError(null)
-    }
-  }, [cd_ua, fetchDepartment])
+  }
 
   return {
-    department,
-    loading,
-    error,
-    refetch: () => cd_ua && fetchDepartment(cd_ua),
+    department: query.data ?? null,
+    loading: query.isLoading,
+    error: query.error
+      ? query.error instanceof Error
+        ? query.error.message
+        : 'Unknown error'
+      : null,
+    refetch,
   }
 }
