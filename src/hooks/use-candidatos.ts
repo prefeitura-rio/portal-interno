@@ -1,4 +1,5 @@
 import type { CatalogoItemSnapshot } from '@/lib/curriculo-habilidades'
+import type { OrdenacaoCandidatos } from '@/lib/ordenacao-candidatos'
 import { useCallback, useEffect, useState } from 'react'
 
 export type CandidatoStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
@@ -69,6 +70,8 @@ export interface Candidato {
   enrollmentDate: string
   /** Por onde a candidatura entrou (app, cadastro na vaga, banco de currículos); nula nas antigas */
   origem?: string | null
+  /** Nota total do candidato na vaga; só vem na ordenação por pontuação */
+  pontuacao?: number | null
   status: CandidatoStatus
   /** Raw backend status (e.g. vaga_congelada, vaga_descontinuada) for display when status is cancelled */
   statusBackend?: string
@@ -102,12 +105,15 @@ export interface CandidatoSummary {
   cancelledCount: number
 }
 
+export type { OrdenacaoCandidatos }
+
 export interface CandidatoFilters {
   status?: CandidatoStatus[]
   search?: string
   etapa_id?: string
   /** Filtros avançados de candidatos, já como parâmetros da API. */
   candidato?: Record<string, string>
+  ordenar?: OrdenacaoCandidatos
 }
 
 interface UseCandidatosOptions {
@@ -197,6 +203,10 @@ export function useCandidatos({
 
       for (const [chave, valor] of Object.entries(filters?.candidato ?? {})) {
         params.append(chave, valor)
+      }
+
+      if (filters?.ordenar === 'pontuacao') {
+        params.append('ordenar', 'pontuacao')
       }
 
       console.log('Fetching candidatos with params:', params.toString())

@@ -5,6 +5,7 @@ import {
 } from '@/http-gorio/empregabilidade-candidaturas/empregabilidade-candidaturas'
 import { cleanCPF } from '@/lib/cpf-validator'
 import { parametrosDoFiltroCandidatos } from '@/lib/filtro-candidatos-params'
+import { notaTotal, parametroOrdenarDaApi } from '@/lib/ordenacao-candidatos'
 import { sanitizeRmiValue } from '@/lib/rmi-value'
 import {
   mapBackendStatusToFrontend,
@@ -49,6 +50,14 @@ export async function GET(request: Request) {
       params.etapa_id = etapaId
     }
 
+    // Ordenação por pontuação (ranking) só faz sentido dentro de uma vaga. Do
+    // que a API devolve, só a nota total vai ao navegador: o recrutador vê a
+    // nota ao lado do candidato, mas não o detalhamento por critério.
+    const ordenar = parametroOrdenarDaApi(searchParams.get('ordenar'), idVaga)
+    if (ordenar) {
+      params.ordenar = ordenar
+    }
+
     Object.assign(params, parametrosDoFiltroCandidatos(searchParams))
 
     // Call Orval client
@@ -87,6 +96,7 @@ export async function GET(request: Request) {
           phone: sanitizeRmiValue(c.personal_info?.celular),
           enrollmentDate: c.created_at,
           origem: c.origem ?? null,
+          pontuacao: notaTotal(c.pontuacao),
           status: mapBackendStatusToFrontend(c.status),
           /** Raw backend status for display (e.g. "Vaga congelada" vs "Vaga encerrada" when status is cancelled) */
           statusBackend: c.status,

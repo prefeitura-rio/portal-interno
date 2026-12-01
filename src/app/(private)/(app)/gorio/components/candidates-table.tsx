@@ -63,6 +63,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ExpandableText } from '@/components/ui/expandable-text'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/ui/loading-spinner'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import {
   Sheet,
@@ -81,6 +88,16 @@ import {
 } from '@/hooks/use-candidatos'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
 import { calcAgeFromBirthDate, formatAgeLabel } from '@/lib/calc-age'
+import {
+  COLUNA_PONTUACAO,
+  ORDENACAO_LOCAL_POR_DATA,
+  type OrdenacaoCandidatos,
+  colunasVisiveisPara,
+  formatarNota,
+  lerOrdenacao,
+  ordenacaoAoOrdenarColuna,
+  ordenacaoLocalPara,
+} from '@/lib/ordenacao-candidatos'
 import {
   type VagaStatus,
   origemCandidaturaLabel,
@@ -287,9 +304,12 @@ export function CandidatesTable({
   onAddCandidateClick,
   vagaStatus,
 }: CandidatesTableProps) {
-  const [sorting, setSorting] = React.useState<SortingState>([
-    { id: 'enrollmentDate', desc: true },
-  ])
+  const [sorting, setSorting] = React.useState<SortingState>(
+    ORDENACAO_LOCAL_POR_DATA
+  )
+  // Ordem vinda da API (mais recentes ou pontuação da vaga).
+  const [ordenacao, setOrdenacao] =
+    React.useState<OrdenacaoCandidatos>('recentes')
   // Filtros avançados de candidatos, os mesmos do banco de currículos.
   const [filtroCandidatos, setFiltroCandidatos] =
     React.useState<FiltroCandidatos>(FILTRO_VAZIO)
@@ -361,8 +381,29 @@ export function CandidatesTable({
       search: searchForApi.trim() || undefined,
       etapa_id: etapaId,
       candidato: filtroParaParametros(filtroCandidatos),
+      ordenar: ordenacao,
     }
-  }, [columnFilters, searchForApi, filtroCandidatos])
+  }, [columnFilters, searchForApi, filtroCandidatos, ordenacao])
+
+  const mudarOrdenacao = React.useCallback((valor: string) => {
+    const nova = lerOrdenacao(valor)
+    setOrdenacao(nova)
+    setSorting(ordenacaoLocalPara(nova))
+    setPagination(prev => ({ ...prev, pageIndex: 0 }))
+  }, [])
+
+  const handleSortingChange = React.useCallback(
+    (updater: SortingState | ((prev: SortingState) => SortingState)) => {
+      const novo = typeof updater === 'function' ? updater(sorting) : updater
+      setSorting(novo)
+      const nova = ordenacaoAoOrdenarColuna(ordenacao, novo)
+      if (nova !== ordenacao) {
+        setOrdenacao(nova)
+        setPagination(prev => ({ ...prev, pageIndex: 0 }))
+      }
+    },
+    [sorting, ordenacao]
+  )
 
   // Use the custom hook to fetch candidatos
   const {
@@ -541,6 +582,28 @@ export function CandidatesTable({
         enableColumnFilter: true,
         size: 220,
         minSize: 160,
+      },
+      {
+        // Nota total do candidato na vaga; a coluna só aparece no ranking
+        // (colunasVisiveisPara).
+        id: COLUNA_PONTUACAO,
+        accessorKey: 'pontuacao',
+        header: ({ column }: { column: Column<Candidato, unknown> }) => (
+          <DataTableColumnHeader column={column} title="Pontuação" />
+        ),
+        cell: ({ cell }) => {
+          const nota = cell.getValue<Candidato['pontuacao']>()
+          return (
+            <span className="font-medium tabular-nums">
+              {nota == null ? '—' : formatarNota(nota)}
+            </span>
+          )
+        },
+        meta: { label: 'Pontuação' },
+        enableSorting: false,
+        enableHiding: false,
+        enableColumnFilter: false,
+        size: 100,
       },
       {
         id: 'cpf',
@@ -757,9 +820,9 @@ export function CandidatesTable({
       sorting,
       columnFilters,
       pagination,
-      columnVisibility,
+      columnVisibility: colunasVisiveisPara(ordenacao, columnVisibility),
     },
-    onSortingChange: setSorting,
+    onSortingChange: handleSortingChange,
     onColumnFiltersChange: setColumnFilters,
     onPaginationChange: handlePaginationChange,
     onColumnVisibilityChange: updater =>
@@ -1889,6 +1952,15 @@ export function CandidatesTable({
             filtro={filtroCandidatos}
             onClick={() => setFiltrandoCandidatos(true)}
           />
+          <Select value={ordenacao} onValueChange={mudarOrdenacao}>
+            <SelectTrigger className="w-48" aria-label="Ordenar candidatos">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="recentes">Mais recentes</SelectItem>
+              <SelectItem value="pontuacao">Pontuação</SelectItem>
+            </SelectContent>
+          </Select>
         </DataTableToolbar>
         <FiltrosAplicados
           filtro={filtroCandidatos}
