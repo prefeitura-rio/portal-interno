@@ -209,8 +209,6 @@ export function useCandidatos({
         params.append('ordenar', 'pontuacao')
       }
 
-      console.log('Fetching candidatos with params:', params.toString())
-
       const response = await fetch(
         `/api/empregabilidade/candidaturas?${params.toString()}`
       )
@@ -220,10 +218,6 @@ export function useCandidatos({
       }
 
       const data = await response.json()
-
-      console.log('useCandidatos - received data:', data)
-      console.log('useCandidatos - candidatos count:', data.candidatos?.length)
-      console.log('useCandidatos - pagination:', data.pagination)
 
       setCandidatos(data.candidatos || [])
       setSummary(data.summary || null)
@@ -263,12 +257,6 @@ export function useCandidatos({
         } else {
           endpoint = `/api/empregabilidade/candidaturas/${candidatoId}/status`
         }
-
-        console.log('Updating candidato status:', {
-          candidatoId,
-          status,
-          endpoint,
-        })
 
         const response = await fetch(endpoint, {
           method: 'PUT',
