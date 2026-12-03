@@ -4,6 +4,7 @@ export interface TokenRefreshResult {
   success: boolean
   accessToken?: string
   newRefreshToken?: string
+  newIdToken?: string
   error?: string
 }
 
@@ -62,6 +63,7 @@ export async function refreshAccessToken(
       success: true,
       accessToken: tokens.accessToken,
       newRefreshToken: tokens.refreshToken,
+      newIdToken: tokens.idToken,
     }
   } catch (error) {
     console.error('❌ Network error during token refresh:', error)

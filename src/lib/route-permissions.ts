@@ -301,6 +301,8 @@ export const API_ROUTE_PERMISSIONS: Record<string, ApiRoutePermission> = {
   '/api/auth/callback/keycloak': PUBLIC_API,
   '/api/auth/login': PUBLIC_API,
   '/api/auth/logout': PUBLIC_API,
+  '/api/auth/sso-logout': PUBLIC_API,
+  '/api/auth/sso-logout/govbr': PUBLIC_API,
   '/api/auth/refresh': PUBLIC_API,
   '/api/auth/token-status': PUBLIC_API,
   '/api/health': PUBLIC_API,

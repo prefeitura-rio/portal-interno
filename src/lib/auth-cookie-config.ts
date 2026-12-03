@@ -74,6 +74,19 @@ export function getAccessTokenCookieConfig(token: string) {
 }
 
 /**
+ * Cookie do `id_token`. Só serve de `id_token_hint` no logout do Keycloak.
+ *
+ * A vida é a do refresh token (a sessão), não a do access token: o Keycloak 26
+ * aceita hint já expirado, e o cookie precisa continuar no navegador até o
+ * Sair, inclusive quando um refresh não devolve `id_token` novo.
+ *
+ * @param sessionToken - Refresh token da sessão (ou o access token, se não houver)
+ */
+export function getIdTokenCookieConfig(sessionToken: string) {
+  return getRefreshTokenCookieConfig(sessionToken)
+}
+
+/**
  * Retorna configuração completa para o cookie de refresh_token,
  * incluindo maxAge calculado a partir da expiração do JWT.
  *

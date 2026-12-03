@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 // montar a página, o logout completo (Keycloak + gov.br), e o usuário perdia a
 // sessão inteira, inclusive o acesso ao próprio módulo. A negação de uma rota
 // precisa só comunicar o 403; o logout fica para a ação explícita (Sair) ou
-// para o token expirado/inválido (/session-expired, renovação que falha).
+// para a renovação que falha.
 
 // Resolve o alias `@/` (tsconfig paths), `next/server` e os imports relativos
 // sem extensão dos módulos de src/ (padrão do bundler do Next) para Node puro
@@ -139,12 +139,11 @@ describe('middleware: negação de rota por papel mantém a sessão (DEV-67)', (
   })
 })
 
-// O logout completo é client-side (fetch de /api/auth/logout + iframe do
-// gov.br). Nenhum módulo montado em /unauthorized pode dispará-lo sozinho: só
-// os pontos abaixo, que exigem ação explícita ou token expirado/inválido.
+// O logout completo é client-side (fetch de /api/auth/logout + navegação ao
+// Keycloak). Nenhum módulo montado em /unauthorized pode dispará-lo sozinho:
+// só o botão Sair e a renovação que falhou.
 const LOGOUT_ALLOWED_MODULES: Record<string, string> = {
   'hooks/use-logout.ts': 'botão Sair (clique explícito)',
-  'components/session-expired-handler.tsx': 'só em /session-expired',
   'hooks/use-token-refresh.ts': 'renovação do token falhou',
 }
 

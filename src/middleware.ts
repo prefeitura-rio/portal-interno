@@ -23,7 +23,6 @@ const publicRoutes = [
   { path: '/description', whenAuthenticated: 'next' },
   { path: '/authentication-required/wallet', whenAuthenticated: 'redirect' },
   { path: '/manifest.json', whenAuthenticated: 'next' },
-  { path: '/session-expired', whenAuthenticated: 'next' },
   { path: '/unauthorized', whenAuthenticated: 'next' },
   { path: '/login-error', whenAuthenticated: 'next' },
 ] as const
@@ -204,11 +203,7 @@ export async function middleware(request: NextRequest) {
   // Handle case where user has auth token but is accessing a public route
   if (authToken && publicRoute) {
     // Skip token validation for special error pages to prevent redirect loops
-    if (
-      path === '/session-expired' ||
-      path === '/unauthorized' ||
-      path === '/login-error'
-    ) {
+    if (path === '/unauthorized' || path === '/login-error') {
       return response
     }
 

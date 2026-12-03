@@ -18,6 +18,8 @@ const TOKEN_FIELD_PATTERN =
 export interface KeycloakTokenSet {
   accessToken: string
   refreshToken?: string
+  /** Só para o id_token_hint do logout. A v2 só manda quando o login pediu openid. */
+  idToken?: string
   expiresIn?: number
   refreshExpiresIn?: number
 }
@@ -125,6 +127,7 @@ export async function readKeycloakTokenResponse(
     tokens: {
       accessToken,
       refreshToken: optionalString(record.refresh_token),
+      idToken: optionalString(record.id_token),
       expiresIn: optionalNumber(record.expires_in),
       refreshExpiresIn: optionalNumber(record.refresh_expires_in),
     },

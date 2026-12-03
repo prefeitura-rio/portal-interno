@@ -2,6 +2,7 @@ import { REDIRECT_WHEN_LOGIN_FAILED_ROUTE } from '@/constants/url'
 import {
   HEIMDALL_USER_COOKIE_NAME,
   getAccessTokenCookieConfig,
+  getIdTokenCookieConfig,
   getRefreshTokenCookieConfig,
 } from '@/lib/auth-cookie-config'
 import {
@@ -167,6 +168,15 @@ export async function GET(req: NextRequest) {
       'refresh_token',
       tokens.refreshToken,
       getRefreshTokenCookieConfig(tokens.refreshToken)
+    )
+  }
+  // Só para o id_token_hint do logout. A v2 só devolve quando o login pediu
+  // scope=openid. A vida do cookie é a da sessão (refresh token).
+  if (tokens.idToken) {
+    res.cookies.set(
+      'id_token',
+      tokens.idToken,
+      getIdTokenCookieConfig(tokens.refreshToken ?? tokens.accessToken)
     )
   }
   // Clear the legacy heimdall_user cookie: it is no longer written nor trusted

@@ -1,5 +1,6 @@
 import {
   getAccessTokenCookieConfig,
+  getIdTokenCookieConfig,
   getRefreshTokenCookieConfig,
 } from '@/lib/auth-cookie-config'
 import { refreshAccessToken } from '@/lib/token-refresh'
@@ -12,8 +13,9 @@ export const revalidate = 0
 
 export async function POST() {
   try {
-    const cookieStore = cookies()
-    const refreshToken = (await cookieStore).get('refresh_token')
+    const cookieStore = await cookies()
+    const refreshToken = cookieStore.get('refresh_token')
+    const existingIdToken = cookieStore.get('id_token')?.value
 
     if (!refreshToken) {
       console.log('❌ No refresh token found')
@@ -51,6 +53,19 @@ export async function POST() {
           'refresh_token',
           refreshResult.newRefreshToken,
           getRefreshTokenCookieConfig(refreshResult.newRefreshToken)
+        )
+      }
+
+      // Renova o hint do logout. Sem id_token novo, o cookie antigo segue com
+      // a vida do refresh token atual, para não sumir no meio da sessão.
+      const idToken = refreshResult.newIdToken ?? existingIdToken
+      if (idToken) {
+        response.cookies.set(
+          'id_token',
+          idToken,
+          getIdTokenCookieConfig(
+            refreshResult.newRefreshToken ?? refreshToken.value
+          )
         )
       }
 

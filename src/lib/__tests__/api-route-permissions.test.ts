@@ -887,6 +887,8 @@ describe('API_ROUTE_PERMISSIONS', () => {
       '/api/auth/login',
       '/api/auth/logout',
       '/api/auth/refresh',
+      '/api/auth/sso-logout',
+      '/api/auth/sso-logout/govbr',
       '/api/auth/token-status',
       '/api/health',
     ])

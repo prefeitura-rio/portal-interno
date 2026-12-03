@@ -313,7 +313,27 @@ describe('GET /api/auth/callback/keycloak (DEV-48)', () => {
       response.cookies.get('refresh_token')?.value,
       body.refresh_token
     )
+    assert.equal(response.cookies.get('id_token'), undefined)
     assert.equal(errorCalls.length, 0)
+  })
+
+  test('guarda o id_token com a vida do refresh token (PREF-756)', async () => {
+    const body = tokenResponseBody()
+    const idToken = makeToken({
+      iss: 'https://keycloak.invalid/realms/teste',
+      exp: Math.floor(Date.now() / 1000) + 300,
+    })
+    mockFetch(async () => jsonResponse(200, { ...body, id_token: idToken }))
+
+    const response = await GET(callbackRequest('?code=codigo-sintetico'))
+
+    assert.equal(response.cookies.get('id_token')?.value, idToken)
+    const header = response.headers
+      .getSetCookie()
+      .find(value => value.startsWith('id_token='))
+    assert.ok(header)
+    assert.match(header, /HttpOnly/i)
+    assert.doesNotMatch(header, /id_token=;/)
   })
 })
 
@@ -345,5 +365,17 @@ describe('refreshAccessToken (DEV-48)', () => {
     assert.equal(result.success, true)
     assert.equal(result.accessToken, body.access_token)
     assert.equal(result.newRefreshToken, body.refresh_token)
+    assert.equal(result.newIdToken, undefined)
+  })
+
+  test('devolve o id_token quando o Keycloak manda (PREF-756)', async () => {
+    const body = tokenResponseBody()
+    const idToken = makeToken({ iss: 'https://keycloak.invalid/realms/teste' })
+    mockFetch(async () => jsonResponse(200, { ...body, id_token: idToken }))
+
+    const result = await refreshAccessToken('refresh-sintetico')
+
+    assert.equal(result.success, true)
+    assert.equal(result.newIdToken, idToken)
   })
 })
