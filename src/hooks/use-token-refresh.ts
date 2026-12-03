@@ -1,3 +1,4 @@
+import { SSO_LOGOUT_ROUTE } from '@/constants/url'
 import { type TokenStatus, decideTokenRefreshAction } from '@/lib/token-status'
 import { useCallback, useEffect, useRef } from 'react'
 
@@ -98,7 +99,7 @@ export function useTokenRefresh(
 
       if (action === 'logout') {
         console.log('❌ No refresh token available, redirecting to login...')
-        window.location.href = '/api/auth/logout'
+        window.location.assign(SSO_LOGOUT_ROUTE)
         return
       }
 
@@ -110,7 +111,7 @@ export function useTokenRefresh(
 
         if (!refreshSuccess) {
           console.error('❌ Refresh failed, redirecting to login...')
-          window.location.href = '/api/auth/logout'
+          window.location.assign(SSO_LOGOUT_ROUTE)
         }
       }
     } catch (error) {

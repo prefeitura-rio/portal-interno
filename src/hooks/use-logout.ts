@@ -1,69 +1,80 @@
-import { LOGIN_ROUTE } from '@/constants/url'
-import { useRef, useState } from 'react'
+'use client'
 
+import { SSO_LOGOUT_GOVBR_ROUTE, SSO_LOGOUT_ROUTE } from '@/constants/url'
+import { buildGovbrLogoutUrl } from '@/lib/govbr-logout'
+import { isGoogleChrome } from '@/lib/is-google-chrome'
+import { useState } from 'react'
+
+/** Tempo máximo esperando o logout do Gov.br no iframe. */
+const BACKGROUND_LOGOUT_TIMEOUT_MS = 5000
+
+/**
+ * Logout do Gov.br num iframe oculto. Só funciona onde o cookie de terceiros
+ * do Gov.br vai ao iframe, por isso é usado só no Google Chrome.
+ */
+function logoutFromGovbr(): Promise<void> {
+  const govbrLogoutUrl = buildGovbrLogoutUrl()
+  if (!govbrLogoutUrl) return Promise.resolve()
+
+  return new Promise(resolve => {
+    const iframe = document.createElement('iframe')
+    iframe.style.display = 'none'
+    iframe.src = govbrLogoutUrl
+
+    let finished = false
+    const finish = () => {
+      if (finished) return
+      finished = true
+      iframe.remove()
+      resolve()
+    }
+    iframe.onload = finish
+    iframe.onerror = finish
+    setTimeout(finish, BACKGROUND_LOGOUT_TIMEOUT_MS)
+    document.body.appendChild(iframe)
+  })
+}
+
+/**
+ * Logout local (`/api/auth/logout`, que guarda o `id_token`) e navegação de
+ * topo que encerra a sessão SSO do Keycloak. O Gov.br depende do navegador:
+ *
+ * - Google Chrome: logout do Gov.br no iframe e depois `/api/auth/sso-logout`
+ *   (Keycloak → login do admin).
+ * - Outros navegadores: `/api/auth/sso-logout/govbr` (Keycloak → Gov.br).
+ *
+ * Devolve `false` quando o logout local falha; o usuário permanece na página.
+ */
+export async function runSynchronizedLogout(): Promise<boolean> {
+  try {
+    await fetch('/api/auth/logout', { cache: 'no-store' })
+  } catch (error) {
+    console.error('Logout failed:', error)
+    return false
+  }
+
+  if (isGoogleChrome()) {
+    await logoutFromGovbr()
+    window.location.assign(SSO_LOGOUT_ROUTE)
+    return true
+  }
+
+  window.location.assign(SSO_LOGOUT_GOVBR_ROUTE)
+  return true
+}
+
+/**
+ * "Sair" do menu e da página de não autorizado.
+ */
 export function useLogout() {
   const [isLoading, setIsLoading] = useState(false)
-  const iframeRef = useRef<HTMLIFrameElement | null>(null)
 
   const handleLogout = async () => {
-    if (isLoading) return // Prevent multiple clicks
-
+    if (isLoading) return
     setIsLoading(true)
-    try {
-      // destino do gov.br após o logout (URL já registrada lá; abre só no
-      // iframe oculto). Sem state, o callback recusa qualquer code que venha
-      // dela (DEV-262)
-      const redirectUri = `${process.env.NEXT_PUBLIC_IDENTIDADE_CARIOCA_BASE_URL}/auth?client_id=${process.env.NEXT_PUBLIC_IDENTIDADE_CARIOCA_CLIENT_ID}&redirect_uri=${process.env.NEXT_PUBLIC_IDENTIDADE_CARIOCA_REDIRECT_URI}&response_type=code`
-      // primeiro faz logout do keycloak
-      await fetch('/api/auth/logout')
-      // depois faz logout do gov.br via iframe oculto
-      const govbrLogoutUrl = `${process.env.NEXT_PUBLIC_GOVBR_BASE_URL}logout?post_logout_redirect_uri=${encodeURIComponent(redirectUri)}`
-      const iframe = document.createElement('iframe')
-      iframe.style.display = 'none'
-      iframe.src = govbrLogoutUrl
-      iframeRef.current = iframe
 
-      document.body.appendChild(iframe)
-
-      //remover o iframe após o carregamento
-      iframe.onload = () => {
-        setTimeout(() => {
-          // Safely remove iframe only if it's still a child of document.body
-          if (
-            iframeRef.current &&
-            iframeRef.current.parentNode === document.body
-          ) {
-            try {
-              document.body.removeChild(iframeRef.current)
-            } catch (error) {
-              console.error('Error removing iframe:', error)
-            }
-            iframeRef.current = null
-          }
-          // Redireciona o usuário ao login (com state) após o logout do govbr
-          window.location.href = LOGIN_ROUTE
-        }, 0) // coloca em ultima prioridade na stack de execução
-      }
-
-      iframe.onerror = () => {
-        // In case of error, still redirect but clean up the iframe
-        if (
-          iframeRef.current &&
-          iframeRef.current.parentNode === document.body
-        ) {
-          try {
-            document.body.removeChild(iframeRef.current)
-          } catch (error) {
-            console.error('Error removing iframe:', error)
-          }
-          iframeRef.current = null
-        }
-        window.location.href = LOGIN_ROUTE
-      }
-    } catch (error) {
-      console.error('Logout failed:', error)
-      setIsLoading(false) // Reset loading state on error
-    }
+    const proceeded = await runSynchronizedLogout()
+    if (!proceeded) setIsLoading(false)
   }
 
   return {

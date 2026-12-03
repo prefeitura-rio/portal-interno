@@ -96,6 +96,9 @@ export function buildKeycloakAuthorizationUrl(state: string): string {
     client_id: process.env.NEXT_PUBLIC_IDENTIDADE_CARIOCA_CLIENT_ID ?? '',
     redirect_uri: process.env.NEXT_PUBLIC_IDENTIDADE_CARIOCA_REDIRECT_URI ?? '',
     response_type: 'code',
+    // Sem openid a Identidade Carioca v2 não devolve o id_token, e o logout
+    // fica sem id_token_hint (PREF-756).
+    scope: 'openid',
     state,
   })
   return `${process.env.NEXT_PUBLIC_IDENTIDADE_CARIOCA_BASE_URL}/auth?${params.toString()}`

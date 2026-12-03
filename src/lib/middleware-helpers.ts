@@ -1,13 +1,14 @@
 import type { HeimdallUser } from '@/types/heimdall-roles'
 import { type NextRequest, NextResponse } from 'next/server'
 import {
-  REDIRECT_WHEN_SESSION_EXPIRED_ROUTE,
   REDIRECT_WHEN_UNAUTHORIZED_ROUTE,
+  SSO_LOGOUT_ROUTE,
 } from '../constants/url'
 import {
   AUTH_COOKIE_CONFIG,
   HEIMDALL_USER_COOKIE_NAME,
   getAccessTokenCookieConfig,
+  getIdTokenCookieConfig,
   getRefreshTokenCookieConfig,
 } from './auth-cookie-config'
 import { resolveHeimdallUser } from './heimdall-user-cache'
@@ -154,13 +155,25 @@ export async function handleExpiredToken(
         )
       }
 
+      const idToken =
+        refreshResult.newIdToken ?? request.cookies.get('id_token')?.value
+      if (idToken) {
+        response.cookies.set(
+          'id_token',
+          idToken,
+          getIdTokenCookieConfig(refreshResult.newRefreshToken ?? refreshToken)
+        )
+      }
+
       return response
     }
   }
 
-  // Token refresh failed or no refresh token, redirect to session expired
+  // Falha de renovação vai ao logout SSO, que apaga a sessão e volta ao login
+  // (PREF-756). O 204 de /api/auth/logout deixava a tela em branco.
   const redirectUrl = request.nextUrl.clone()
-  redirectUrl.pathname = REDIRECT_WHEN_SESSION_EXPIRED_ROUTE
+  redirectUrl.pathname = SSO_LOGOUT_ROUTE
+  redirectUrl.search = ''
   return NextResponse.redirect(redirectUrl)
 }
 

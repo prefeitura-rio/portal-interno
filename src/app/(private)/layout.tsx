@@ -1,6 +1,5 @@
 'use client'
 import { TokenRefreshProvider } from '@/components/providers/token-refresh-provider'
-import { SessionExpiredHandler } from '@/components/session-expired-handler'
 import applyGoogleTranslateDOMPatch from '@/utils/apply-google-translate-DOM-patch'
 import { useEffect } from 'react'
 
@@ -15,10 +14,7 @@ export default function Layout({
   return (
     <>
       <TokenRefreshProvider>
-        <div>
-          <SessionExpiredHandler />
-          {children}
-        </div>
+        <div>{children}</div>
       </TokenRefreshProvider>
     </>
   )

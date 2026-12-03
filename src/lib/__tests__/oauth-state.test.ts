@@ -203,6 +203,7 @@ describe('state do OAuth (DEV-262)', () => {
     assert.equal(url.searchParams.get('client_id'), 'portal-interno')
     assert.equal(url.searchParams.get('redirect_uri'), CALLBACK_URL)
     assert.equal(url.searchParams.get('response_type'), 'code')
+    assert.equal(url.searchParams.get('scope'), 'openid')
     assert.equal(url.searchParams.get('state'), state)
   })
 })
@@ -518,16 +519,23 @@ describe('nenhum início de login monta a URL do Keycloak sem state (DEV-262)', 
     for (const path of [
       'app/(private)/(app)/(dashboard)/page.tsx',
       'middleware.ts',
-      'app/(private)/session-expired/page.tsx',
       'app/(public)/login-error/page.tsx',
     ]) {
       assert.doesNotMatch(read(path), /response_type=code/, path)
     }
   })
 
-  test('o logout leva o navegador à rota de login, não direto ao Keycloak', () => {
+  test('o logout navega ao sso-logout, não direto ao Keycloak nem ao 204', () => {
     const source = read('hooks/use-logout.ts')
-    assert.doesNotMatch(source, /window\.location\.href = redirectUri/)
-    assert.match(source, /window\.location\.href = LOGIN_ROUTE/)
+    assert.match(source, /fetch\('\/api\/auth\/logout'/)
+    assert.match(source, /window\.location\.assign\(SSO_LOGOUT_ROUTE\)/)
+    assert.match(source, /window\.location\.assign\(SSO_LOGOUT_GOVBR_ROUTE\)/)
+    assert.doesNotMatch(source, /response_type=code/)
+    assert.doesNotMatch(source, /LOGIN_ROUTE/)
+  })
+  test('a falha de renovação navega ao sso-logout, não ao 204', () => {
+    const source = read('hooks/use-token-refresh.ts')
+    assert.match(source, /window\.location\.assign\(SSO_LOGOUT_ROUTE\)/)
+    assert.doesNotMatch(source, /\/api\/auth\/logout['"`]/)
   })
 })
