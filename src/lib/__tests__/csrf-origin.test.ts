@@ -201,16 +201,14 @@ describe('middleware: CSRF nas rotas de mutação de /api (DEV-198)', () => {
     }
   })
 
-  test('login (callback GET) e logout (GET) seguem sem sessão', async () => {
-    for (const path of ['/api/auth/callback/keycloak', '/api/auth/logout']) {
-      const response = await middleware(
-        new NextRequest(`${PORTAL}${path}`, {
-          headers: { 'sec-fetch-site': 'cross-site' },
-        })
-      )
-      assert.ok(response)
-      assert.equal(passedThrough(response), true, path)
-    }
+  test('login (callback GET) vindo do Keycloak segue sem sessão', async () => {
+    const response = await middleware(
+      new NextRequest(`${PORTAL}/api/auth/callback/keycloak`, {
+        headers: { 'sec-fetch-site': 'cross-site' },
+      })
+    )
+    assert.ok(response)
+    assert.equal(passedThrough(response), true)
   })
 
   test('refresh de mesma origem segue sem sessão válida', async () => {
@@ -225,15 +223,130 @@ describe('middleware: CSRF nas rotas de mutação de /api (DEV-198)', () => {
   })
 })
 
+// DEV-980: as rotas de logout são GET e PUBLIC_API, mas revogam o refresh
+// token e apagam os cookies. Uma navegação de topo de outra origem (link,
+// redirecionamento, auto-submit) encerrava a sessão do usuário.
+const LOGOUT_PATHS = [
+  '/api/auth/logout',
+  '/api/auth/sso-logout',
+  '/api/auth/sso-logout/govbr',
+] as const
+
+async function navigate(
+  path: string,
+  headers: Record<string, string>,
+  method = 'GET'
+): Promise<Response> {
+  const response = await middleware(
+    new NextRequest(`${PORTAL}${path}`, {
+      method,
+      headers: {
+        cookie: `access_token=${ADMIN_TOKEN}; refresh_token=refresh-sintetico`,
+        host: 'admin.staging.app.dados.rio',
+        ...headers,
+      },
+    })
+  )
+  assert.ok(response, `middleware não respondeu para ${method} ${path}`)
+  return response
+}
+
+describe('middleware: logout por GET exige a mesma origem (DEV-980)', () => {
+  test('navegação de outra origem ou de site irmão recebe 403', async () => {
+    for (const path of LOGOUT_PATHS) {
+      for (const method of ['GET', 'HEAD']) {
+        for (const site of ['cross-site', 'same-site']) {
+          await assertCsrfDenied(
+            await navigate(path, { 'sec-fetch-site': site }, method)
+          )
+        }
+      }
+    }
+    assert.ok(logLines.every(line => line.includes('(CSRF)')))
+    assert.ok(logLines.some(line => line.includes('/api/auth/sso-logout')))
+  })
+
+  test('Origin de outro host, null ou inválida recebe 403', async () => {
+    for (const path of LOGOUT_PATHS) {
+      for (const origin of [
+        'https://evil.example',
+        'https://staging.app.dados.rio',
+        'null',
+        'not a url',
+      ]) {
+        await assertCsrfDenied(
+          await navigate(path, { origin, 'sec-fetch-site': 'same-origin' })
+        )
+      }
+    }
+  })
+
+  test('barra extra ou final no caminho não escapa da checagem', async () => {
+    for (const path of [
+      '/api/auth/logout/',
+      '/api//auth/sso-logout',
+      '/api/auth/sso-logout/govbr/',
+    ]) {
+      await assertCsrfDenied(
+        await navigate(path, { 'sec-fetch-site': 'cross-site' })
+      )
+    }
+  })
+
+  test('o "Sair" do próprio portal e a URL digitada seguem ao handler', async () => {
+    for (const path of LOGOUT_PATHS) {
+      for (const headers of [
+        { 'sec-fetch-site': 'same-origin' },
+        { 'sec-fetch-site': 'none' },
+        { origin: PORTAL, 'sec-fetch-site': 'same-origin' },
+        // cliente que não é navegador não carrega cookie de terceiros
+        {},
+      ]) {
+        const response = await navigate(path, headers)
+        assert.equal(
+          passedThrough(response),
+          true,
+          `${path} ${JSON.stringify(headers)}`
+        )
+      }
+    }
+  })
+
+  test('as outras rotas GET seguem sem checagem de origem', async () => {
+    for (const path of [
+      '/api/auth/callback/keycloak',
+      '/api/auth/token-status',
+      '/api/auth/login',
+    ]) {
+      const response = await navigate(path, { 'sec-fetch-site': 'cross-site' })
+      assert.notEqual(response.status, 403, path)
+    }
+  })
+
+  test('OPTIONS de outra origem não é afetado', async () => {
+    for (const path of LOGOUT_PATHS) {
+      const response = await navigate(
+        path,
+        { 'sec-fetch-site': 'cross-site' },
+        'OPTIONS'
+      )
+      assert.equal(passedThrough(response), true, path)
+    }
+  })
+})
+
 describe('checkCsrfOrigin', () => {
-  const nextUrl = { host: 'admin.staging.app.dados.rio' }
+  const nextUrl = {
+    host: 'admin.staging.app.dados.rio',
+    pathname: '/api/courses',
+  }
 
   test('compara host com porta e sem diferenciar maiúsculas', () => {
     const verdict = (origin: string, host: string) =>
       checkCsrfOrigin({
         method: 'post',
         headers: new Headers({ origin, host }),
-        nextUrl: { host },
+        nextUrl: { host, pathname: '/api/courses' },
       })
     assert.deepEqual(verdict('http://localhost:3000', 'localhost:3000'), {
       allowed: true,
@@ -270,9 +383,21 @@ describe('checkCsrfOrigin', () => {
           origin: 'https://evil.example',
           'x-forwarded-host': 'admin.staging.app.dados.rio, evil.example',
         }),
-        nextUrl: { host: '10.0.0.7:3000' },
+        nextUrl: { host: '10.0.0.7:3000', pathname: '/api/courses' },
       }),
       { allowed: false, reason: 'cross-origin' }
     )
+  })
+})
+
+describe('requiresOriginCheck', () => {
+  test('GET e HEAD só nas rotas de logout; mutações em todas', async () => {
+    const { requiresOriginCheck } = await import('../csrf-origin.ts')
+    assert.equal(requiresOriginCheck('GET', '/api/auth/sso-logout'), true)
+    assert.equal(requiresOriginCheck('head', '/api/auth/logout'), true)
+    assert.equal(requiresOriginCheck('OPTIONS', '/api/auth/logout'), false)
+    assert.equal(requiresOriginCheck('GET', '/api/courses'), false)
+    assert.equal(requiresOriginCheck('GET', '/api/auth/login'), false)
+    assert.equal(requiresOriginCheck('POST', '/api/courses'), true)
   })
 })

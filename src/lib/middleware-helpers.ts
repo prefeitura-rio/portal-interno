@@ -1,9 +1,6 @@
 import type { HeimdallUser } from '@/types/heimdall-roles'
 import { type NextRequest, NextResponse } from 'next/server'
-import {
-  REDIRECT_WHEN_UNAUTHORIZED_ROUTE,
-  SSO_LOGOUT_ROUTE,
-} from '../constants/url'
+import { REDIRECT_WHEN_UNAUTHORIZED_ROUTE } from '../constants/url'
 import {
   AUTH_COOKIE_CONFIG,
   HEIMDALL_USER_COOKIE_NAME,
@@ -13,6 +10,7 @@ import {
 } from './auth-cookie-config'
 import { resolveHeimdallUser } from './heimdall-user-cache'
 import { getLogUserRef, redactCpfForLog } from './log-user-ref'
+import { handleSsoLogout } from './sso-logout'
 import { refreshAccessToken } from './token-refresh'
 
 type HeimdallUserFromApi = {
@@ -169,12 +167,13 @@ export async function handleExpiredToken(
     }
   }
 
-  // Falha de renovação vai ao logout SSO, que apaga a sessão e volta ao login
-  // (PREF-756). O 204 de /api/auth/logout deixava a tela em branco.
-  const redirectUrl = request.nextUrl.clone()
-  redirectUrl.pathname = SSO_LOGOUT_ROUTE
-  redirectUrl.search = ''
-  return NextResponse.redirect(redirectUrl)
+  // Falha de renovação faz o logout SSO aqui mesmo: apaga a sessão e segue ao
+  // logout do Keycloak, que volta ao login (PREF-756; o 204 de
+  // /api/auth/logout deixava a tela em branco). Não redireciona ao
+  // /api/auth/sso-logout: numa navegação que começou em outra origem (link de
+  // e-mail), o redirecionamento chegaria lá cross-site e a checagem de origem
+  // das rotas de logout o recusaria (DEV-980).
+  return handleSsoLogout(request, 'login')
 }
 
 export async function handleUnauthorizedUser(

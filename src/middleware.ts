@@ -62,7 +62,8 @@ async function handleApiRequest(request: NextRequest): Promise<NextResponse> {
 
   // CSRF: mutação vinda de outra origem é recusada antes de tudo, inclusive
   // nas rotas públicas (refresh), porque o navegador anexa os cookies
-  // SameSite=Lax de sessão em requisições de sites irmãos (DEV-198)
+  // SameSite=Lax de sessão em requisições de sites irmãos (DEV-198). O logout
+  // por GET também, porque encerra a sessão (DEV-980)
   const csrf = checkCsrfOrigin(request)
   if (!csrf.allowed) {
     console.warn(

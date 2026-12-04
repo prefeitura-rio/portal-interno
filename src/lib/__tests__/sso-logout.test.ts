@@ -311,35 +311,65 @@ describe('GET /api/auth/logout (PREF-756)', () => {
 })
 
 describe('falha de renovação no middleware (PREF-756)', () => {
-  test('refresh recusado redireciona ao sso-logout, sem apagar o id_token antes', async () => {
+  // DEV-980: o logout SSO é feito no próprio middleware, sem redirecionar ao
+  // /api/auth/sso-logout. Numa navegação que começou em outra origem (link de
+  // e-mail), o redirecionamento chegaria lá cross-site e levaria 403.
+  for (const site of ['same-origin', 'cross-site', 'none']) {
+    test(`refresh recusado (${site}) faz o logout SSO com o id_token como hint`, async () => {
+      globalThis.fetch = mock.fn(
+        async () =>
+          new Response('{"error":"invalid_grant"}', {
+            status: 400,
+            headers: { 'content-type': 'application/json' },
+          })
+      )
+      const idToken = syntheticIdToken(ISSUER)
+
+      const response = await handleExpiredToken(
+        request(
+          '/gorio',
+          {
+            access_token: 'expirado',
+            refresh_token: 'refresh-sintetico',
+            id_token: idToken,
+          },
+          { 'sec-fetch-site': site }
+        ),
+        'refresh-sintetico'
+      )
+
+      assert.equal(response.status, 303)
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      const location = new URL(response.headers.get('location') ?? '')
+      assert.equal(
+        `${location.origin}${location.pathname}`,
+        `${KEYCLOAK_BASE}/logout`
+      )
+      assert.equal(location.searchParams.get('id_token_hint'), idToken)
+      assert.equal(
+        location.searchParams.get('post_logout_redirect_uri'),
+        LOGIN_URL
+      )
+      assertCookiesCleared(response)
+    })
+  }
+
+  test('refresh recusado em pré-carregamento não apaga cookie', async () => {
     globalThis.fetch = mock.fn(
-      async () =>
-        new Response('{"error":"invalid_grant"}', {
-          status: 400,
-          headers: { 'content-type': 'application/json' },
-        })
+      async () => new Response('{"error":"invalid_grant"}', { status: 400 })
     )
 
     const response = await handleExpiredToken(
-      request('/gorio', {
-        access_token: 'expirado',
-        refresh_token: 'refresh-sintetico',
-        id_token: syntheticIdToken(ISSUER),
-      }),
+      request(
+        '/gorio',
+        { access_token: 'expirado', refresh_token: 'refresh-sintetico' },
+        { 'Sec-Purpose': 'prefetch' }
+      ),
       'refresh-sintetico'
     )
 
-    assert.equal(response.status, 307)
-    assert.equal(
-      new URL(response.headers.get('location') ?? '').pathname,
-      '/api/auth/sso-logout'
-    )
-    assert.equal(
-      response.headers
-        .getSetCookie()
-        .some(value => value.startsWith('id_token=')),
-      false
-    )
+    assert.equal(response.status, 503)
+    assert.equal(response.headers.getSetCookie().length, 0)
   })
 
   test('refresh bem-sucedido grava o id_token novo', async () => {
