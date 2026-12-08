@@ -1,8 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { ThemeAwareVideo } from '@/components/ui/custom/theme-aware-video'
-import { VIDEO_SOURCES } from '@/constants/videos-sources'
+import { AccessErrorIllustration } from '@/components/ui/custom/access-error-illustration'
 import { useLogout } from '@/hooks/use-logout'
 import { useViewportHeight } from '@/hooks/useViewport'
 import Link from 'next/link'
@@ -17,10 +16,7 @@ export default function Unauthorized() {
   return (
     <div className="max-w-xl min-h-lvh mx-auto pt-16 md:pt-16 flex flex-col overflow-y-hidden">
       <div className="px-4">
-        <ThemeAwareVideo
-          source={VIDEO_SOURCES.sessionExpired}
-          containerClassName="mb-4 md:mb-8 flex items-center justify-center h-[min(328px,50vh)] max-h-[328px]"
-        />
+        <AccessErrorIllustration />
         <h2 className="text-2xl text-center font-semibold text-foreground mb-1">
           Acesso Não Autorizado
         </h2>
