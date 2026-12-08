@@ -1,9 +1,8 @@
 'use client'
 
 import govbrLogo from '@/assets/govbr.svg'
-import { ThemeAwareVideo } from '@/components/ui/custom/theme-aware-video'
+import { AccessErrorIllustration } from '@/components/ui/custom/access-error-illustration'
 import { LOGIN_ROUTE } from '@/constants/url'
-import { VIDEO_SOURCES } from '@/constants/videos-sources'
 import { useViewportHeight } from '@/hooks/useViewport'
 import {
   LOGIN_ERROR_REASON_PARAM,
@@ -28,10 +27,7 @@ export default function LoginError({ searchParams }: LoginErrorProps) {
   return (
     <div className="max-w-xl min-h-lvh mx-auto pt-16 md:pt-16 flex flex-col overflow-y-hidden">
       <div className="px-4">
-        <ThemeAwareVideo
-          source={VIDEO_SOURCES.sessionExpired}
-          containerClassName="mb-4 md:mb-8 flex items-center justify-center h-[min(328px,50vh)] max-h-[328px]"
-        />
+        <AccessErrorIllustration />
         <h2 className="text-2xl text-center font-semibold text-foreground mb-1">
           {title}
         </h2>
