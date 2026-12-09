@@ -11,6 +11,7 @@
 const USER_REF_LENGTH = 12
 const MAX_LOGGED_TEXT_LENGTH = 500
 const CPF_PATTERN = /\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g
+const CONTROL_CHARACTERS = /\p{Cc}/gu
 
 export const ANONYMOUS_USER_REF = 'anon'
 
@@ -107,4 +108,25 @@ export function redactCpfForLog(text: string): string {
   return text
     .slice(0, MAX_LOGGED_TEXT_LENGTH)
     .replace(CPF_PATTERN, '[cpf omitido]')
+}
+
+/**
+ * Prepara um caminho de URL (`pathname`) para log. O `pathname` do Next chega
+ * sem decodificar, então `529.982.247%2D25` ou `%35%32998224725` escapariam da
+ * máscara de `redactCpfForLog`: o caminho é decodificado antes (texto com
+ * percent-encoding inválido segue como veio), os caracteres de controle que a
+ * decodificação pode trazer (`%0A`, `%0D`) viram `?` para não forjar linha de
+ * log, e só então o CPF é mascarado. Prefira registrar o padrão da rota; use
+ * isto quando só o caminho existe (rota sem regra).
+ * @param path - Caminho da requisição
+ * @returns caminho truncado, sem controles e com CPFs trocados por `[cpf omitido]`
+ */
+export function redactPathForLog(path: string): string {
+  let decoded = path
+  try {
+    decoded = decodeURIComponent(path)
+  } catch {
+    // Percent-encoding inválido: registra o texto como veio
+  }
+  return redactCpfForLog(decoded.replace(CONTROL_CHARACTERS, '?'))
 }

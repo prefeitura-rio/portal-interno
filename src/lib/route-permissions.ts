@@ -1,3 +1,4 @@
+import { redactPathForLog } from '@/lib/log-user-ref'
 import type { UploadFolder } from '@/lib/upload-folders'
 import {
   BUSCA_SERVICES_ADMIN_ROLES,
@@ -132,7 +133,50 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
 } as const
 
 /**
+ * Resolve a regra de uma rota de página: a entrada exata primeiro e, depois, o
+ * primeiro padrão curinga (`/base/*`) que a cobre, na ordem de `ROUTE_PERMISSIONS`.
+ * É a única resolução do RBAC de páginas (`hasRouteAccess` e `getAllowedRoles`).
+ * @param route - O caminho da página
+ * @returns o padrão da regra e os papéis aceitos, ou null quando não há regra
+ */
+function findRoutePermission(
+  route: string
+): { pattern: string; allowedRoles: string[] } | null {
+  const exactMatch = ROUTE_PERMISSIONS[route]
+  if (exactMatch) {
+    return { pattern: route, allowedRoles: exactMatch }
+  }
+
+  for (const [routePattern, allowedRoles] of Object.entries(
+    ROUTE_PERMISSIONS
+  )) {
+    if (routePattern.endsWith('/*')) {
+      const baseRoute = routePattern.slice(0, -2)
+      if (route.startsWith(baseRoute)) {
+        return { pattern: routePattern, allowedRoles }
+      }
+    }
+  }
+
+  return null
+}
+
+/**
+ * Como a rota aparece nos logs de acesso negado: o padrão da regra que a cobre
+ * (`/gorio/banco-curriculos/*`), nunca o caminho, que pode levar o CPF de um
+ * candidato (`/gorio/banco-curriculos/[cpf]`). Rota sem regra não tem padrão: o
+ * caminho vai decodificado, sem caracteres de controle e com o CPF mascarado.
+ * @param route - O caminho da página
+ * @returns texto seguro para log
+ */
+export function describeRouteForLog(route: string): string {
+  return findRoutePermission(route)?.pattern ?? redactPathForLog(route)
+}
+
+/**
  * Checks if a user has access to a specific route based on their roles from Heimdall
+ * Os logs de negação levam o padrão da rota (`describeRouteForLog`), nunca o
+ * caminho com o CPF do candidato.
  * @param route - The route to check
  * @param userRoles - Array of user's roles from Heimdall API
  * @param userRef - Optional opaque user reference for logging (never the CPF;
@@ -147,51 +191,34 @@ export function hasRouteAccess(
   const logPrefix = userRef
     ? `[${userRef}] [ROUTE_PERMISSIONS]`
     : '[ROUTE_PERMISSIONS]'
+  const permission = findRoutePermission(route)
+  const routeForLog = permission?.pattern ?? redactPathForLog(route)
 
   if (!userRoles || userRoles.length === 0) {
     console.warn(
-      `${logPrefix} Access denied for route "${route}": No user roles provided (userRoles is ${userRoles === null ? 'null' : userRoles === undefined ? 'undefined' : 'empty array'})`
+      `${logPrefix} Access denied for route "${routeForLog}": No user roles provided (userRoles is ${userRoles === null ? 'null' : userRoles === undefined ? 'undefined' : 'empty array'})`
     )
     return false
   }
 
-  // Check exact match first
-  const exactMatch = ROUTE_PERMISSIONS[route]
-  if (exactMatch) {
-    const hasAccess = userRoles.some(role => exactMatch.includes(role))
-    if (!hasAccess) {
-      console.warn(
-        `${logPrefix} Access denied for route "${route}": missing required role. Required roles:`,
-        exactMatch
-      )
-    }
-    return hasAccess
+  if (!permission) {
+    // Default to denying access for unmatched routes
+    console.warn(
+      `${logPrefix} No permission rule found for route "${routeForLog}". Access denied by default.`
+    )
+    return false
   }
 
-  // Check wildcard matches
-  for (const [routePattern, allowedRoles] of Object.entries(
-    ROUTE_PERMISSIONS
-  )) {
-    if (routePattern.endsWith('/*')) {
-      const baseRoute = routePattern.slice(0, -2)
-      if (route.startsWith(baseRoute)) {
-        const hasAccess = userRoles.some(role => allowedRoles.includes(role))
-        if (!hasAccess) {
-          console.warn(
-            `${logPrefix} Access denied for route "${route}" (pattern: "${routePattern}"): missing required role. Required roles:`,
-            allowedRoles
-          )
-        }
-        return hasAccess
-      }
-    }
-  }
-
-  // Default to denying access for unmatched routes
-  console.warn(
-    `${logPrefix} No permission rule found for route "${route}". Access denied by default.`
+  const hasAccess = userRoles.some(role =>
+    permission.allowedRoles.includes(role)
   )
-  return false
+  if (!hasAccess) {
+    console.warn(
+      `${logPrefix} Access denied for route "${routeForLog}": missing required role. Required roles:`,
+      permission.allowedRoles
+    )
+  }
+  return hasAccess
 }
 
 /**
@@ -200,25 +227,7 @@ export function hasRouteAccess(
  * @returns Array of allowed roles or null if route not found
  */
 export function getAllowedRoles(route: string): string[] | null {
-  // Check exact match first
-  const exactMatch = ROUTE_PERMISSIONS[route]
-  if (exactMatch) {
-    return exactMatch
-  }
-
-  // Check wildcard matches
-  for (const [routePattern, allowedRoles] of Object.entries(
-    ROUTE_PERMISSIONS
-  )) {
-    if (routePattern.endsWith('/*')) {
-      const baseRoute = routePattern.slice(0, -2)
-      if (route.startsWith(baseRoute)) {
-        return allowedRoles
-      }
-    }
-  }
-
-  return null
+  return findRoutePermission(route)?.allowedRoles ?? null
 }
 
 /**
