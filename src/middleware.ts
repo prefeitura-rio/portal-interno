@@ -14,6 +14,7 @@ import {
 } from './lib/middleware-helpers'
 import { redirectToKeycloakLogin } from './lib/oauth-state'
 import {
+  describeRouteForLog,
   findApiRoutePermission,
   hasApiRouteAccess,
   hasRouteAccess,
@@ -185,9 +186,11 @@ export async function middleware(request: NextRequest) {
     const hasAccess = hasRouteAccess(path, userRoles, userRef)
 
     if (!hasAccess) {
-      // User doesn't have required roles for this route
+      // User doesn't have required roles for this route. O log leva o padrão
+      // da rota, nunca o caminho: a ficha do Banco de Currículos tem o CPF do
+      // candidato nele (/gorio/banco-curriculos/[cpf])
       console.warn(
-        `[${userRef}] [MIDDLEWARE] Access denied for path: ${path} (see route-permissions.ts)`
+        `[${userRef}] [MIDDLEWARE] Access denied for path: ${describeRouteForLog(path)} (see route-permissions.ts)`
       )
       return await handleUnauthorizedUser(request)
     }
