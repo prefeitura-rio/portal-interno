@@ -639,12 +639,12 @@ export function SpreadsheetForm({
               }
             } catch (error) {
               console.error('Erro ao enviar planilha:', error)
-              toast.error(
+              const message =
                 error instanceof Error
                   ? error.message
                   : 'Erro ao enviar planilha. Tente novamente.'
-              )
-              onFinish(false)
+              toast.error(message)
+              onFinish(false, message)
             } finally {
               setIsUploading(false)
             }
