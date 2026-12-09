@@ -95,12 +95,6 @@ jobs:
         with:
           version: latest
 
-      - name: Install Argo Rollouts kubectl plugin
-        run: |
-          curl -fLO https://github.com/argoproj/argo-rollouts/releases/latest/download/kubectl-argo-rollouts-linux-amd64
-          chmod +x ./kubectl-argo-rollouts-linux-amd64
-          sudo mv ./kubectl-argo-rollouts-linux-amd64 /usr/local/bin/kubectl-argo-rollouts
-
       - name: Configure kubectl for GKE (Staging)
         run: gcloud container clusters get-credentials --dns-endpoint application --zone=us-central1 --project="${{ vars.GCP_PROJECT_ID }}"
 
@@ -118,14 +112,6 @@ jobs:
         timeout-minutes: 16
         run: bash .github/scripts/staging-bluegreen.sh deploy "$IMAGE_NAME:$COMMIT_HASH@$DIGEST"
 
-      - name: Abort on failure
-        if: steps.check-k8s-only.outputs.k8s_only != 'true' && failure()
-        run: |
-          echo "❌ Aborting rollout..."
-          kubectl argo rollouts abort portal-interno -n portal-interno || true
-          echo "Rollout aborted. Preview discarded. Active service unchanged."
-          exit 1
-
       - name: Create deployment summary
         if: always() && steps.check-k8s-only.outputs.k8s_only != 'true'
         run: |
@@ -135,7 +121,7 @@ jobs:
           if [ "${{ job.status }}" = "success" ]; then
             echo "### ✅ Deployed and promoted to active" >> $GITHUB_STEP_SUMMARY
           else
-            echo "### ❌ Deployment failed — rollout aborted, active service unchanged" >> $GITHUB_STEP_SUMMARY
+            echo "### ❌ Deployment failed — automatic abort not attempted" >> $GITHUB_STEP_SUMMARY
           fi
 
       - name: Send Discord notification
@@ -152,7 +138,7 @@ jobs:
             DESC="Health check passed and deployment promoted to active service."
           else
             EMOJI="❌"; TEXT="Failed"; COLOR="15158332"
-            DESC="Health check failed. Rollout aborted. Active service unchanged."
+            DESC="Deployment did not complete. Automatic abort not attempted; check the current Rollout."
           fi
           curl -sf -H "Content-Type: application/json" -d "{
             \"embeds\": [{

@@ -10,7 +10,7 @@ on:
 
 jobs:
   reload:
-    if: github.repository == 'prefeitura-rio/portal-interno' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'prefeitura-rio/portal-interno' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: staging
     concurrency:
