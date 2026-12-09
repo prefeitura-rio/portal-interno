@@ -55,18 +55,48 @@ export async function POST(
       return NextResponse.json(response.data, { status: 202 })
     }
 
-    // Handle error responses
+    // customFetchGoRio parses the body by content-type:
+    // - JSON → object (Go API error shape: { message?, code? })
+    // - HTML/plain → string (Heimdall/Envoy error page)
+    const raw = response.data as string | { message?: string } | null
+
+    let errorMessage: string
+    if (typeof raw === 'string') {
+      const isHtml = raw.trimStart().startsWith('<')
+      if (isHtml) {
+        // Heimdall/Envoy returns an HTML error page — extract only the meaningful text
+        // e.g. "denied by ext_authz: JWT validation failed: ..."
+        const bodyText = raw.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? raw
+        const stripped = bodyText
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+        // If stripped is just "403 Forbidden" or similar, use a friendly message instead
+        errorMessage = /^\d{3}\s/.test(stripped)
+          ? `Sem permissão para importar inscrições (${response.status})`
+          : stripped
+      } else {
+        errorMessage =
+          raw.trim() || `Erro ${response.status} ao importar inscrições`
+      }
+    } else {
+      errorMessage =
+        raw?.message ?? `Erro ${response.status} ao importar inscrições`
+    }
+
+    console.error(
+      `[enrollments/import] Backend returned ${response.status}. Raw body:`,
+      raw
+    )
+
     return NextResponse.json(
-      { error: 'Failed to import enrollments' },
+      { error: errorMessage },
       { status: response.status }
     )
   } catch (error) {
-    console.error('Error importing enrollments:', error)
+    console.error('[enrollments/import] Unexpected error:', error)
     return NextResponse.json(
-      {
-        error: 'Failed to import enrollments',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
+      { error: 'Erro interno ao importar inscrições' },
       { status: 500 }
     )
   }
