@@ -1,0 +1,54 @@
+name: Promote Reloader preview in Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      preview_hash:
+        description: Expected .status.currentPodHash of the paused staging Rollout
+        required: true
+        type: string
+
+jobs:
+  reload:
+    if: github.repository == 'prefeitura-rio/portal-interno' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency:
+      group: portal-interno-staging-bluegreen
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: rj-superapp-staging
+
+      - name: Install gke-gcloud-auth-plugin
+        run: gcloud components install gke-gcloud-auth-plugin
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v5
+
+      - name: Configure kubectl for GKE (Staging)
+        run: gcloud container clusters get-credentials --dns-endpoint application --zone=us-central1 --project=rj-superapp-staging
+
+      - name: Promote only the expected ready reload preview
+        timeout-minutes: 7
+        env:
+          PREVIEW_HASH: ${{ inputs.preview_hash }}
+        run: bash .github/scripts/staging-bluegreen.sh reload "$PREVIEW_HASH"
