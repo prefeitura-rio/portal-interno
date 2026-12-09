@@ -144,8 +144,8 @@ try_promote() {
   fi
   preview_ready "$preview" || return "$retry"
 
-  # Resume the controller's BlueGreen pause (not --full). The tests in this
-  # same API operation reject even a spec change not yet observed by Argo.
+  # Resume the controller's BlueGreen pause (not --full) only if Argo's
+  # revision is unchanged. Argo also checks RS availability before switching traffic.
   patch=$(jq -ec --arg hash "$candidate" '
     .metadata.resourceVersion | select(type == "string" and length > 0) | [
       {op:"test", path:"/metadata/resourceVersion", value:.},
@@ -153,6 +153,8 @@ try_promote() {
       {op:"remove", path:"/status/pauseConditions"}
     ]
   ' <<< "$snapshot") || fail 'Missing Rollout resourceVersion'
+  # EndpointSlices are separate API objects, so recheck them just before the CAS.
+  preview_ready "$preview" || fail 'Preview lost readiness before promotion'
   kubectl --namespace=portal-interno --request-timeout=15s patch rollouts.argoproj.io "$rollout" \
     --subresource=status --type=json -p "$patch" >/dev/null 2>&1 \
     || fail 'Conditional promotion rejected or unconfirmed; not retrying or aborting'
@@ -183,7 +185,12 @@ wait_for_active() {
 readonly mode=$1 expected=$2
 candidate= rollout_uid=
 case $mode in
-  reload) valid_hash "$expected" || fail 'Invalid preview hash'; candidate=$expected ;;
+  reload)
+    [[ ${GITHUB_EVENT_NAME:-} == workflow_dispatch && ${GITHUB_REF:-} == refs/heads/main \
+      && ${GITHUB_REPOSITORY:-} == prefeitura-rio/portal-interno ]] || fail 'Reload requires the staging dispatch from main'
+    valid_hash "$expected" || fail 'Invalid preview hash'
+    candidate=$expected
+    ;;
   deploy) [[ -n $expected ]] || fail 'Missing deploy image' ;;
   *) fail 'Unknown promotion mode' ;;
 esac

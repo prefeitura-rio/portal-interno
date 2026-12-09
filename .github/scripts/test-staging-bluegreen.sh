@@ -21,7 +21,13 @@ kubectl() {
       jq '.pods' "$fixture" ;;
     'get endpointslices.discovery.k8s.io -l')
       [[ $4 == 'kubernetes.io/service-name=portal-interno-preview' ]] || exit 92
-      jq -e '.slices' "$fixture" ;;
+      if [[ -e $slices_read ]]; then
+        jq -e '.slicesAfterFirstRead // .slices' "$fixture"
+      else
+        : > "$slices_read"
+        jq -e '.slices' "$fixture"
+      fi
+      ;;
     'patch rollouts.argoproj.io portal-interno')
       [[ $4 == --subresource=status && $5 == --type=json && $6 == -p ]] || exit 93
       printf '%s\n' "$7" >> "$patches"
@@ -44,7 +50,8 @@ kubectl() {
 }
 export -f kubectl
 
-export fixture="$tmp/input.json" patches="$tmp/patches.jsonl"
+export fixture="$tmp/input.json" patches="$tmp/patches.jsonl" slices_read="$tmp/slices-read"
+export GITHUB_REPOSITORY=prefeitura-rio/portal-interno GITHUB_REF=refs/heads/main GITHUB_EVENT_NAME=workflow_dispatch
 base="$tmp/base.json"
 image="ghcr.io/example/app:commit@sha256:$(printf '%064d' 1)"
 other_image="ghcr.io/example/app:other@sha256:$(printf '%064d' 2)"
@@ -80,6 +87,7 @@ jq -n --arg image "$image" '
 prepare() {
   jq --arg image "$image" --arg other_image "$other_image" "$1" "$base" > "$fixture"
   : > "$patches"
+  rm -f "$slices_read"
 }
 
 refuses() {
@@ -120,6 +128,8 @@ refuses 'unobserved Rollout generation' '.rollout.metadata.generation += 1'
 refuses 'paused for a reason other than BlueGreen' '.rollout.status.pauseConditions[0].reason = "InconclusiveAnalysis"'
 refuses 'preview Service still points at stable' '.previewService.spec.selector["rollouts-pod-template-hash"] = "6b59c4"'
 refuses 'no ready endpoints' '.slices.items[0].endpoints[0].conditions.ready = false'
+refuses 'endpoint disappears after first readiness check' \
+  '.slicesAfterFirstRead = (.slices | .items[0].endpoints = [])'
 refuses 'stale ready endpoint' '.slices.items[0].endpoints[0].targetRef.uid = "old-pod-id"'
 refuses 'ready endpoint from wrong ReplicaSet' '.pods.items[0].metadata.ownerReferences[0].uid = "stable-id"'
 refuses 'unavailable dependency' 'del(.slices)'
@@ -131,6 +141,21 @@ if bash "$script_dir/staging-bluegreen.sh" reload $'7fb68f\n--namespace=other'; 
 fi
 [[ ! -s $patches ]]
 printf 'PASS: malformed hash fails closed\n'
+
+refuses_context() {
+  local context=$1
+  prepare '.'
+  if env "$context" bash "$script_dir/staging-bluegreen.sh" reload 7fb68f; then
+    printf 'FAIL: wrong dispatch context was accepted\n' >&2
+    exit 1
+  fi
+  [[ ! -e $slices_read && ! -s $patches ]]
+  printf 'PASS: dispatch refused with %s\n' "$context"
+}
+refuses_context GITHUB_REF=refs/tags/main
+refuses_context GITHUB_REF=refs/heads/topic
+refuses_context GITHUB_REPOSITORY=example/portal-interno
+refuses_context GITHUB_EVENT_NAME=push
 
 rejects_race() {
   local scenario=$1 filter=$2
@@ -153,3 +178,13 @@ prepare '(.rollout, .preview).spec.template.spec.containers[0].image = $other_im
 bash "$script_dir/staging-bluegreen.sh" deploy "$other_image"
 jq -e '.rollout.status.stableRS == "7fb68f"' "$fixture" >/dev/null
 printf 'PASS: normal deploy can promote its new image\n'
+
+prepare '(.rollout, .preview).spec.template.spec.containers[0].image = $other_image
+  | .race = (.rollout | .metadata.resourceVersion = "65" | .status.currentPodHash = "564f8b")'
+if bash "$script_dir/staging-bluegreen.sh" deploy "$other_image"; then
+  printf 'FAIL: deploy accepted a replacement preview\n' >&2
+  exit 1
+fi
+[[ $(wc -l < "$patches") == 1 ]]
+jq -e '.rollout.status.stableRS == "6b59c4"' "$fixture" >/dev/null
+printf 'PASS: deploy rejects a competing revision without aborting\n'
