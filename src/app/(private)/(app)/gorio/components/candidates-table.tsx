@@ -90,6 +90,10 @@ import {
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
 import { calcAgeFromBirthDate, formatAgeLabel } from '@/lib/calc-age'
 import {
+  buscarTodasAsCandidaturas,
+  paginaDeCandidaturas,
+} from '@/lib/exportacao-candidaturas'
+import {
   COLUNA_PONTUACAO,
   ORDENACAO_LOCAL_POR_DATA,
   type OrdenacaoCandidatos,
@@ -99,6 +103,7 @@ import {
   ordenacaoAoOrdenarColuna,
   ordenacaoLocalPara,
 } from '@/lib/ordenacao-candidatos'
+import { parametrosDaListaDeCandidatos } from '@/lib/parametros-candidaturas'
 import {
   type VagaStatus,
   origemCandidaturaLabel,
@@ -334,6 +339,7 @@ export function CandidatesTable({
   const [showNewCandidateDialog, setShowNewCandidateDialog] =
     React.useState(false)
   const [isAdvancingEtapa, setIsAdvancingEtapa] = React.useState(false)
+  const [isExporting, setIsExporting] = React.useState(false)
   const [showRejectConfirm, setShowRejectConfirm] = React.useState(false)
 
   // Debounced search for API (filter while user types without hitting API every keystroke)
@@ -1018,13 +1024,25 @@ export function CandidatesTable({
   )
 
   const handleDownloadSpreadsheet = React.useCallback(async () => {
+    setIsExporting(true)
     try {
-      const res = await fetch(
-        `/api/empregabilidade/candidaturas?id_vaga=${empregabilidadeId}&perPage=10000`
-      )
-      if (!res.ok) throw new Error('Falha ao buscar candidaturas')
-      const json = await res.json()
-      const allCandidatos: Candidato[] = json.candidatos ?? []
+      // A API entrega até 1000 candidaturas por página e, pedindo mais, volta
+      // para 10 sem avisar: a lista inteira vem página a página.
+      const { candidatos: allCandidatos, total } =
+        await buscarTodasAsCandidaturas<Candidato>(async (page, perPage) => {
+          const params = parametrosDaListaDeCandidatos({
+            empregabilidadeId,
+            page,
+            perPage,
+          })
+          const res = await fetch(`/api/empregabilidade/candidaturas?${params}`)
+          if (!res.ok) throw new Error('Falha ao buscar candidaturas')
+          const json = await res.json()
+          return paginaDeCandidaturas<Candidato>(
+            json.candidatos ?? [],
+            json.pagination
+          )
+        })
       if (allCandidatos.length === 0) {
         toast.info('Nenhuma candidatura para exportar')
         return
@@ -1042,12 +1060,16 @@ export function CandidatesTable({
         workbook,
         `candidaturas_vaga_${safeTitle}_${timestamp}.xlsx`
       )
-      toast.success('Planilha exportada com sucesso')
+      toast.success('Planilha exportada com sucesso', {
+        description: `${total} candidatura(s) na planilha`,
+      })
     } catch (err) {
       console.error('Erro ao exportar candidaturas:', err)
       toast.error('Erro ao exportar planilha', {
         description: err instanceof Error ? err.message : 'Erro inesperado',
       })
+    } finally {
+      setIsExporting(false)
     }
   }, [empregabilidadeId, empregabilidadeTitle, buildCandidaturasWorkbook])
 
@@ -1132,9 +1154,13 @@ export function CandidatesTable({
                 Adicionar candidato
               </Button>
             )}
-            <Button variant="outline" onClick={handleDownloadSpreadsheet}>
+            <Button
+              variant="outline"
+              onClick={handleDownloadSpreadsheet}
+              disabled={isExporting}
+            >
               <FileDown className="mr-2 h-4 w-4" />
-              Exportar XLSX
+              {isExporting ? 'Exportando...' : 'Exportar XLSX'}
             </Button>
           </div>
         </div>

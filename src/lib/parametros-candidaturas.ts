@@ -4,6 +4,21 @@ import { parametroOrdenarDaApi } from '@/lib/ordenacao-candidatos'
 import { mapFrontendStatusToBackend } from '@/lib/status-config/empregabilidade'
 
 /**
+ * Maior `pageSize` que a API de candidaturas aceita. Acima disso ela não dá
+ * erro: volta para o padrão e devolve só a primeira página de 10.
+ */
+export const PAGE_SIZE_MAXIMO_DA_API = 1000
+const PAGE_SIZE_PADRAO_DA_API = 10
+
+/** `perPage` da query string como `pageSize` que a API entende (1 a 1000). */
+function pageSizeDaApi(perPage: string | null): number {
+  if (!perPage) return PAGE_SIZE_PADRAO_DA_API
+  const tamanho = Number(perPage)
+  if (!Number.isInteger(tamanho) || tamanho < 1) return PAGE_SIZE_PADRAO_DA_API
+  return Math.min(tamanho, PAGE_SIZE_MAXIMO_DA_API)
+}
+
+/**
  * Query string que a lista de candidatos manda ao BFF
  * (`/api/empregabilidade/candidaturas`).
  */
@@ -67,7 +82,7 @@ export function parametrosDaApiDeCandidaturas(
 
   const params: Record<string, unknown> = {
     page,
-    pageSize: perPage ? Number(perPage) : 10,
+    pageSize: pageSizeDaApi(perPage),
   }
 
   if (status) {

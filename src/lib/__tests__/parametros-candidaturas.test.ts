@@ -16,8 +16,11 @@ const PARAMETROS_URL = new URL('../parametros-candidaturas.ts', import.meta.url)
 registerSrcLoader()
 const { FILTRO_VAZIO, etiquetasDoFiltro, filtrosDaListaDeCandidatos } =
   await import(FILTRO_URL.href)
-const { parametrosDaApiDeCandidaturas, parametrosDaListaDeCandidatos } =
-  await import(PARAMETROS_URL.href)
+const {
+  PAGE_SIZE_MAXIMO_DA_API,
+  parametrosDaApiDeCandidaturas,
+  parametrosDaListaDeCandidatos,
+} = await import(PARAMETROS_URL.href)
 
 /** O que a rota lê: a query string que o hook montou, vinda pela URL. */
 function chegaNaRota(params: URLSearchParams): URLSearchParams {
@@ -112,6 +115,33 @@ describe('parâmetros que o BFF repassa à API de candidaturas', () => {
     )
     assert.equal(params.page, 3)
     assert.equal(params.pageSize, 50)
+  })
+
+  test('nunca repassa à API um pageSize acima do teto dela (DEV-1178)', () => {
+    // A API não dá erro acima de 1000: volta para 10 e a tela recebe 10 linhas.
+    assert.equal(PAGE_SIZE_MAXIMO_DA_API, 1000)
+    const pageSize = (perPage: string) =>
+      parametrosDaApiDeCandidaturas(new URLSearchParams({ perPage })).pageSize
+    assert.equal(pageSize('10000'), 1000)
+    assert.equal(pageSize('1001'), 1000)
+    assert.equal(pageSize('1000'), 1000)
+    assert.equal(pageSize('999'), 999)
+    assert.equal(
+      parametrosDaApiDeCandidaturas(new URLSearchParams('page_size=5000'))
+        .pageSize,
+      1000
+    )
+  })
+
+  test('tamanho de página inválido volta para o padrão de 10', () => {
+    for (const perPage of ['0', '-3', 'abc', '2.5', '']) {
+      assert.equal(
+        parametrosDaApiDeCandidaturas(new URLSearchParams({ perPage }))
+          .pageSize,
+        10,
+        `perPage=${perPage}`
+      )
+    }
   })
 
   test('o status vai com o nome do backend', () => {
