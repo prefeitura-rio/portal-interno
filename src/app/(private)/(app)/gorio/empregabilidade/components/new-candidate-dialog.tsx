@@ -36,9 +36,6 @@ export function NewCandidateDialog({
   const formRef = useRef<NewCandidateFormRef>(null)
   const [isLoading, setIsLoading] = useState(false)
 
-  // Debug: log complementary fields
-  console.log('Informações complementares:', informacoesComplementares)
-
   const handleSubmit = () => {
     if (formRef.current) {
       setIsLoading(true)
