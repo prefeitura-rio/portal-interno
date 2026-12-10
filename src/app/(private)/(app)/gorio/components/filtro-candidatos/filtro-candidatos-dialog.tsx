@@ -51,6 +51,8 @@ import {
   FILTRO_VAZIO,
   type FiltroCandidatos,
   GENEROS,
+  type OpcaoEtapa,
+  STATUS_CANDIDATURA,
   etiquetasDoFiltro,
 } from './filtro-candidatos'
 
@@ -66,6 +68,11 @@ interface FiltroCandidatosDialogProps {
   onOpenChange: (open: boolean) => void
   filtro: FiltroCandidatos
   onAplicar: (filtro: FiltroCandidatos) => void
+  /**
+   * Etapas da vaga. Passadas só na lista de candidatos de uma vaga: com elas o
+   * modal mostra também Status e Etapa. O banco de currículos não passa.
+   */
+  etapas?: OpcaoEtapa[]
 }
 
 /**
@@ -77,12 +84,14 @@ export function FiltroCandidatosDialog({
   onOpenChange,
   filtro,
   onAplicar,
+  etapas,
 }: FiltroCandidatosDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-2xl">
         <FormularioFiltro
           filtro={filtro}
+          etapas={etapas}
           onCancelar={() => onOpenChange(false)}
           onAplicar={proximo => {
             onAplicar(proximo)
@@ -100,10 +109,12 @@ export function FiltroCandidatosDialog({
  */
 function FormularioFiltro({
   filtro,
+  etapas,
   onCancelar,
   onAplicar,
 }: {
   filtro: FiltroCandidatos
+  etapas?: OpcaoEtapa[]
   onCancelar: () => void
   onAplicar: (filtro: FiltroCandidatos) => void
 }) {
@@ -258,6 +269,30 @@ function FormularioFiltro({
             ]}
           />
         </Grupo>
+
+        {etapas && (
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Grupo titulo="Status">
+              <SelectSimples
+                valor={rascunho.status}
+                onChange={valor =>
+                  alterar({ status: valor as FiltroCandidatos['status'] })
+                }
+                placeholder="Todos"
+                opcoes={[...STATUS_CANDIDATURA]}
+              />
+            </Grupo>
+
+            <Grupo titulo="Etapa">
+              <SelectSimples
+                valor={rascunho.etapaId}
+                onChange={valor => alterar({ etapaId: valor })}
+                placeholder="Todas"
+                opcoes={etapas}
+              />
+            </Grupo>
+          </div>
+        )}
       </div>
 
       <DialogFooter className="border-t p-4">
@@ -276,15 +311,20 @@ function FormularioFiltro({
 interface FiltrosAplicadosProps {
   filtro: FiltroCandidatos
   onChange: (filtro: FiltroCandidatos) => void
+  /** Etapas da vaga, para nomear a etapa filtrada. */
+  etapas?: OpcaoEtapa[]
 }
 
 /** Etiquetas do filtro aplicado, cada uma removível, e "Limpar filtro". */
 export function FiltrosAplicados(props: FiltrosAplicadosProps) {
   // Só busca as tabelas de idioma quando há filtro de idioma para nomear.
+  const etapa = props.etapas?.find(
+    e => e.valor === props.filtro.etapaId
+  )?.rotulo
   return props.filtro.idIdioma ? (
     <EtiquetasComNomeDoIdioma {...props} />
   ) : (
-    <Etiquetas {...props} nomes={{}} />
+    <Etiquetas {...props} nomes={{ etapa }} />
   )
 }
 
@@ -295,6 +335,8 @@ function EtiquetasComNomeDoIdioma(props: FiltrosAplicadosProps) {
     <Etiquetas
       {...props}
       nomes={{
+        etapa: props.etapas?.find(e => e.valor === props.filtro.etapaId)
+          ?.rotulo,
         idioma: idiomas.find(i => i.id === props.filtro.idIdioma)?.descricao,
         nivelIdioma: niveisIdioma.find(n => n.id === props.filtro.idNivelIdioma)
           ?.descricao,
@@ -308,7 +350,7 @@ function Etiquetas({
   onChange,
   nomes,
 }: FiltrosAplicadosProps & {
-  nomes: { idioma?: string; nivelIdioma?: string }
+  nomes: { idioma?: string; nivelIdioma?: string; etapa?: string }
 }) {
   const etiquetas = etiquetasDoFiltro(filtro, nomes)
   if (etiquetas.length === 0) return null
@@ -340,13 +382,20 @@ function Etiquetas({
 export function BotaoFiltro({
   filtro,
   onClick,
+  className,
 }: {
   filtro: FiltroCandidatos
   onClick: () => void
+  className?: string
 }) {
   const quantidade = etiquetasDoFiltro(filtro, {}).length
   return (
-    <Button type="button" variant="outline" onClick={onClick}>
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onClick}
+      className={className}
+    >
       <Filter className="mr-2 h-4 w-4" />
       Filtro
       {quantidade > 0 && (

@@ -1,3 +1,5 @@
+import type { CandidatoFilters } from '@/hooks/use-candidatos'
+import type { OrdenacaoCandidatos } from '@/lib/ordenacao-candidatos'
 import {
   OPCAO_IDADE_LABEL,
   type OpcaoIdade,
@@ -22,7 +24,24 @@ export interface FiltroCandidatos {
   idNivelIdioma?: string
   bairro?: string
   pcd?: 'sim' | 'nao'
+  /**
+   * Só na lista de candidatos de uma vaga. Status e etapa vão à API pelos
+   * parâmetros próprios da lista (`status`, `etapa_id`), fora de
+   * `filtroParaParametros`.
+   */
+  status?: StatusCandidatura
+  etapaId?: string
 }
+
+/** Status da candidatura que o filtro da vaga oferece, com o rótulo da tabela. */
+export const STATUS_CANDIDATURA = [
+  { valor: 'approved', rotulo: 'Aprovado' },
+  { valor: 'pending', rotulo: 'Pendente' },
+  { valor: 'cancelled', rotulo: 'Cancelado' },
+  { valor: 'rejected', rotulo: 'Recusado' },
+] as const
+
+export type StatusCandidatura = (typeof STATUS_CANDIDATURA)[number]['valor']
 
 export const FILTRO_VAZIO: FiltroCandidatos = { generos: [] }
 
@@ -105,6 +124,60 @@ export function filtroParaParametros(
   return params
 }
 
+/**
+ * Status e etapa do filtro no formato que a lista de candidatos da vaga manda
+ * à API: um status só, e a etapa pelo id.
+ */
+export function statusEEtapaDoFiltro(filtro: FiltroCandidatos): {
+  status?: StatusCandidatura[]
+  etapa_id?: string
+} {
+  return {
+    status: filtro.status ? [filtro.status] : undefined,
+    etapa_id: filtro.etapaId || undefined,
+  }
+}
+
+/**
+ * Filtros que a lista de candidatos da vaga manda ao `useCandidatos`: status e
+ * etapa pelos parâmetros próprios da lista, os filtros avançados, a busca e a
+ * ordenação.
+ */
+export function filtrosDaListaDeCandidatos(
+  filtro: FiltroCandidatos,
+  busca: string,
+  ordenar: OrdenacaoCandidatos
+): CandidatoFilters {
+  return {
+    ...statusEEtapaDoFiltro(filtro),
+    search: busca.trim() || undefined,
+    candidato: filtroParaParametros(filtro),
+    ordenar,
+  }
+}
+
+/** Etapa da vaga oferecida no filtro. */
+export interface OpcaoEtapa {
+  valor: string
+  rotulo: string
+}
+
+/**
+ * Opções do select "Etapa": as etapas da vaga, que chegam junto de cada
+ * candidato. Sem etapas no resultado (um filtro que zera a lista), ficam as
+ * opções anteriores, para a etapa escolhida continuar no select.
+ */
+export function opcoesDeEtapa(
+  etapas: readonly { id: string; titulo?: string; ordem: number }[] | undefined,
+  anteriores: OpcaoEtapa[]
+): OpcaoEtapa[] {
+  if (!etapas?.length) return anteriores
+  return etapas.map(e => ({
+    valor: e.id,
+    rotulo: e.titulo ?? `Etapa ${e.ordem}`,
+  }))
+}
+
 /** Lê o filtro de parâmetros de URL (os mesmos nomes da API). */
 export function filtroDeParametros(params: URLSearchParams): FiltroCandidatos {
   const faixaEtaria = params.get('faixa_etaria')
@@ -147,7 +220,7 @@ export interface EtiquetaFiltro {
 /** Etiquetas do filtro aplicado, cada uma removível. */
 export function etiquetasDoFiltro(
   filtro: FiltroCandidatos,
-  nomes: { idioma?: string; nivelIdioma?: string }
+  nomes: { idioma?: string; nivelIdioma?: string; etapa?: string }
 ): EtiquetaFiltro[] {
   const etiquetas: EtiquetaFiltro[] = []
 
@@ -214,6 +287,21 @@ export function etiquetasDoFiltro(
       chave: 'pcd',
       rotulo: `PcD: ${filtro.pcd === 'sim' ? 'Sim' : 'Não'}`,
       remover: f => ({ ...f, pcd: undefined }),
+    })
+  }
+  if (filtro.status) {
+    const status = STATUS_CANDIDATURA.find(s => s.valor === filtro.status)
+    etiquetas.push({
+      chave: 'status',
+      rotulo: `Status: ${status?.rotulo ?? filtro.status}`,
+      remover: f => ({ ...f, status: undefined }),
+    })
+  }
+  if (filtro.etapaId) {
+    etiquetas.push({
+      chave: 'etapa',
+      rotulo: `Etapa: ${nomes.etapa ?? 'selecionada'}`,
+      remover: f => ({ ...f, etapaId: undefined }),
     })
   }
 

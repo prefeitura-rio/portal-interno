@@ -1,5 +1,6 @@
 import type { CatalogoItemSnapshot } from '@/lib/curriculo-habilidades'
 import type { OrdenacaoCandidatos } from '@/lib/ordenacao-candidatos'
+import { parametrosDaListaDeCandidatos } from '@/lib/parametros-candidaturas'
 import { useCallback, useEffect, useState } from 'react'
 
 export type CandidatoStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
@@ -179,35 +180,12 @@ export function useCandidatos({
     setError(null)
 
     try {
-      // Build query params
-      const params = new URLSearchParams({
-        page: page.toString(),
-        perPage: perPage.toString(),
-        id_vaga: empregabilidadeId,
+      const params = parametrosDaListaDeCandidatos({
+        empregabilidadeId,
+        page,
+        perPage,
+        filters,
       })
-
-      // Add status filter if present (API accepts single status; send first selected)
-      if (filters?.status && filters.status.length > 0) {
-        params.append('status', filters.status[0])
-      }
-
-      // Add search filter if present
-      if (filters?.search) {
-        params.append('search', filters.search)
-      }
-
-      // Add etapa filter if present (single UUID)
-      if (filters?.etapa_id) {
-        params.append('etapa_id', filters.etapa_id)
-      }
-
-      for (const [chave, valor] of Object.entries(filters?.candidato ?? {})) {
-        params.append(chave, valor)
-      }
-
-      if (filters?.ordenar === 'pontuacao') {
-        params.append('ordenar', 'pontuacao')
-      }
 
       const response = await fetch(
         `/api/empregabilidade/candidaturas?${params.toString()}`
