@@ -4,6 +4,12 @@ import {
   NextResponse,
 } from 'next/server'
 import { isJwtExpired } from './lib'
+import {
+  CSP_HEADER,
+  CSP_NONCE_HEADER,
+  buildContentSecurityPolicy,
+  generateNonce,
+} from './lib/csp'
 import { checkCsrfOrigin } from './lib/csrf-origin'
 import { isPageDisabledByFeatureFlag } from './lib/feature-flags'
 import { getLogUserRef, redactCpfForLog } from './lib/log-user-ref'
@@ -132,17 +138,21 @@ function pageNotFoundResponse(): NextResponse {
   )
 }
 
-export async function middleware(request: NextRequest) {
+/**
+ * Páginas: RBAC por `ROUTE_PERMISSIONS`. `requestHeaders` leva o nonce e a CSP
+ * da requisição; toda resposta que segue para a renderização (`next()`) a
+ * repassa, e o Next carimba o nonce nos scripts que emite (DEV-1072).
+ */
+async function handlePageRequest(
+  request: NextRequest,
+  requestHeaders: Headers
+): Promise<NextResponse> {
   const path = request.nextUrl.pathname
-
-  if (isApiPath(path)) {
-    return await handleApiRequest(request)
-  }
 
   const publicRoute = publicRoutes.find(route => matchRoute(path, route.path))
   const authToken = request.cookies.get('access_token')
   const refreshToken = request.cookies.get('refresh_token')
-  const response = NextResponse.next()
+  const response = NextResponse.next({ request: { headers: requestHeaders } })
 
   // TEMPORARY: Block access to "oportunidades-mei" routes when feature flag is enabled
   // TODO: Remove this block once MEI is ready for production
@@ -165,7 +175,11 @@ export async function middleware(request: NextRequest) {
   if (authToken && !publicRoute) {
     // Check if JWT is expired
     if (isJwtExpired(authToken.value)) {
-      return await handleExpiredToken(request, refreshToken?.value)
+      return await handleExpiredToken(
+        request,
+        refreshToken?.value,
+        requestHeaders
+      )
     }
 
     // Role-based access control (RBAC) using the server-side Heimdall user cache
@@ -213,11 +227,39 @@ export async function middleware(request: NextRequest) {
 
     // Check if JWT is expired even for public routes when user is authenticated
     if (isJwtExpired(authToken.value)) {
-      return await handleExpiredToken(request, refreshToken?.value)
+      return await handleExpiredToken(
+        request,
+        refreshToken?.value,
+        requestHeaders
+      )
     }
 
     return response
   }
+
+  return response
+}
+
+export async function middleware(request: NextRequest) {
+  if (isApiPath(request.nextUrl.pathname)) {
+    return await handleApiRequest(request)
+  }
+
+  // CSP com nonce por requisição (DEV-1072, OWASP ASVS V14.4.3). O `x-nonce`
+  // e a política vão na requisição, que é de onde o Next tira o nonce para os
+  // scripts dele (a página precisa ser dinâmica: ver `app/layout.tsx`), e a
+  // política vai também na resposta, que é a que o navegador aplica. Fica nas
+  // respostas de página, inclusive o 404 e os redirecionamentos; as de API
+  // (JSON) saem em `handleApiRequest`, sem CSP.
+  const nonce = generateNonce()
+  const policy = buildContentSecurityPolicy(nonce)
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set(CSP_NONCE_HEADER, nonce)
+  requestHeaders.set(CSP_HEADER, policy)
+
+  const response = await handlePageRequest(request, requestHeaders)
+  response.headers.set(CSP_HEADER, policy)
+  return response
 }
 
 export const config: MiddlewareConfig = {
