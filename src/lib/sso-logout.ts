@@ -7,6 +7,7 @@ import {
   isSpeculativeRequest,
   logoutFromKeycloak,
 } from './auth-logout'
+import { isBrokerLogoutEnabled } from './broker-logout'
 import { buildGovbrLogoutUrl } from './govbr-logout'
 
 /**
@@ -44,15 +45,20 @@ export async function handleSsoLogout(
     })
   }
 
+  // Logout pelo broker: a sessão do Keycloak precisa chegar viva ao logout no
+  // navegador, que passa pelo Gov.br (ver `@/lib/broker-logout`).
+  const brokerLogout = isBrokerLogoutEnabled()
+
   const refreshToken = request.cookies.get('refresh_token')?.value
-  if (refreshToken) {
+  if (refreshToken && !brokerLogout) {
     await logoutFromKeycloak(refreshToken)
   }
 
   const loginUrl =
     buildPortalLoginUrl(new URL(request.url).origin) ??
     new URL(LOGIN_ROUTE, request.url).toString()
-  const govbrLogoutUrl = finalTarget === 'govbr' ? buildGovbrLogoutUrl() : null
+  const govbrLogoutUrl =
+    finalTarget === 'govbr' && !brokerLogout ? buildGovbrLogoutUrl() : null
 
   const idToken = request.cookies.get('id_token')?.value
   const keycloakLogoutUrl = buildKeycloakLogoutUrl(

@@ -288,6 +288,51 @@ describe('GET /api/auth/sso-logout/govbr (PREF-756)', () => {
   })
 })
 
+describe('logout pelo broker (NEXT_PUBLIC_IDENTIDADE_CARIOCA_BROKER_LOGOUT=true)', () => {
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_IDENTIDADE_CARIOCA_BROKER_LOGOUT = 'true'
+  })
+
+  test('não revoga a sessão no servidor, para o Keycloak passar pelo Gov.br', async () => {
+    await ssoLogout(request('/api/auth/sso-logout', sessionCookies))
+
+    const fetchMock = globalThis.fetch as ReturnType<typeof mock.fn>
+    assert.equal(fetchMock.mock.calls.length, 0)
+  })
+
+  test('redireciona 303 ao logout do Keycloak com id_token_hint e destino no login', async () => {
+    const idToken = syntheticIdToken(ISSUER)
+
+    const response = await ssoLogout(
+      request('/api/auth/sso-logout', { ...sessionCookies, id_token: idToken })
+    )
+
+    assert.equal(response.status, 303)
+    const location = new URL(response.headers.get('location') ?? '')
+    assert.equal(location.origin + location.pathname, `${KEYCLOAK_BASE}/logout`)
+    assert.equal(location.searchParams.get('id_token_hint'), idToken)
+    assert.equal(
+      location.searchParams.get('post_logout_redirect_uri'),
+      LOGIN_URL
+    )
+    assertCookiesCleared(response)
+  })
+
+  test('a rota /govbr também vai ao login pelo Keycloak, sem logout direto do Gov.br', async () => {
+    const response = await ssoLogoutGovbr(
+      request('/api/auth/sso-logout/govbr', sessionCookies)
+    )
+
+    const location = new URL(response.headers.get('location') ?? '')
+    assert.equal(
+      location.searchParams.get('post_logout_redirect_uri'),
+      LOGIN_URL
+    )
+    const fetchMock = globalThis.fetch as ReturnType<typeof mock.fn>
+    assert.equal(fetchMock.mock.calls.length, 0)
+  })
+})
+
 describe('GET /api/auth/logout (PREF-756)', () => {
   test('responde 204, apaga a sessão local e conserva o id_token', async () => {
     const idToken = syntheticIdToken(ISSUER)
