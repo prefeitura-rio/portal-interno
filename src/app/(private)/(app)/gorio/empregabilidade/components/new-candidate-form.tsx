@@ -181,14 +181,6 @@ export const NewCandidateForm = forwardRef<
           }
         )
 
-        console.log('Submitting candidatura:', {
-          cpf: cleanCPF(data.cpf),
-          nome: data.nome,
-          email: data.email || undefined,
-          id_vaga: vagaId,
-          respostas_info_complementares: respostasFiltradas,
-        })
-
         // Call API to create candidatura
         const response = await fetch('/api/empregabilidade/candidaturas', {
           method: 'POST',
@@ -232,9 +224,6 @@ export const NewCandidateForm = forwardRef<
           return
         }
 
-        const result = await response.json()
-        console.log('Candidatura created successfully:', result)
-
         // Show success message
         toast.success('Candidato inscrito com sucesso!', {
           description: 'O candidato foi adicionado à vaga.',
@@ -244,7 +233,6 @@ export const NewCandidateForm = forwardRef<
         form.reset()
 
         // Call success callback
-        console.log('Calling onSuccess to refetch candidates...')
         onSuccess()
       } catch (error) {
         console.error('Error submitting form:', error)
