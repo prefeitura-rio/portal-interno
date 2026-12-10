@@ -1,64 +1,29 @@
-import type { CandidatoStatus } from '@/hooks/use-candidatos'
 import {
   getApiV1EmpregabilidadeCandidaturas,
   postApiV1EmpregabilidadeCandidaturas,
 } from '@/http-gorio/empregabilidade-candidaturas/empregabilidade-candidaturas'
+import type { GetApiV1EmpregabilidadeCandidaturasParams } from '@/http-gorio/models/getApiV1EmpregabilidadeCandidaturasParams'
 import { cleanCPF } from '@/lib/cpf-validator'
-import { parametrosDoFiltroCandidatos } from '@/lib/filtro-candidatos-params'
-import { notaTotal, parametroOrdenarDaApi } from '@/lib/ordenacao-candidatos'
+import { notaTotal } from '@/lib/ordenacao-candidatos'
+import { parametrosDaApiDeCandidaturas } from '@/lib/parametros-candidaturas'
 import { sanitizeRmiValue } from '@/lib/rmi-value'
-import {
-  mapBackendStatusToFrontend,
-  mapFrontendStatusToBackend,
-} from '@/lib/status-config/empregabilidade'
+import { mapBackendStatusToFrontend } from '@/lib/status-config/empregabilidade'
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
 
-    // Parse query params
-    const page = searchParams.get('page') ? Number(searchParams.get('page')) : 1
-    const perPage = searchParams.get('perPage') || searchParams.get('page_size')
-    const pageSize = perPage ? Number(perPage) : 10
-    const status = searchParams.get('status') || undefined
     const idVaga =
       searchParams.get('id_vaga') ||
       searchParams.get('empregabilidadeId') ||
       undefined
-    const search = searchParams.get('search') || undefined
-    const etapaId = searchParams.get('etapa_id') || undefined
-
-    const params: any = {
-      page,
-      pageSize: pageSize,
-    }
-
-    if (status) {
-      params.status = mapFrontendStatusToBackend(status as CandidatoStatus)
-    }
-
-    if (idVaga) {
-      params.vagaId = idVaga
-    }
-
-    if (search) {
-      params.search = search
-    }
-
-    if (etapaId) {
-      params.etapa_id = etapaId
-    }
-
-    // Ordenação por pontuação (ranking) só faz sentido dentro de uma vaga. Do
-    // que a API devolve, só a nota total vai ao navegador: o recrutador vê a
+    // Do que a API devolve, só a nota total vai ao navegador: o recrutador vê a
     // nota ao lado do candidato, mas não o detalhamento por critério.
-    const ordenar = parametroOrdenarDaApi(searchParams.get('ordenar'), idVaga)
-    if (ordenar) {
-      params.ordenar = ordenar
-    }
-
-    Object.assign(params, parametrosDoFiltroCandidatos(searchParams))
+    const params = parametrosDaApiDeCandidaturas(
+      searchParams
+    ) as GetApiV1EmpregabilidadeCandidaturasParams
+    const { page = 1, pageSize = 10 } = params
 
     // Call Orval client
     const response = await getApiV1EmpregabilidadeCandidaturas(params)

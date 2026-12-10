@@ -50,6 +50,7 @@ import {
 } from '@/components/data-table/data-table-action-bar'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
+import { RankingIcon } from '@/components/icons/ranking-icon'
 import {
   Accordion,
   AccordionContent,
@@ -107,7 +108,9 @@ import * as XLSX from 'xlsx'
 import {
   FILTRO_VAZIO,
   type FiltroCandidatos,
-  filtroParaParametros,
+  type OpcaoEtapa,
+  filtrosDaListaDeCandidatos,
+  opcoesDeEtapa,
 } from './filtro-candidatos/filtro-candidatos'
 import {
   BotaoFiltro,
@@ -310,7 +313,8 @@ export function CandidatesTable({
   // Ordem vinda da API (mais recentes ou pontuação da vaga).
   const [ordenacao, setOrdenacao] =
     React.useState<OrdenacaoCandidatos>('recentes')
-  // Filtros avançados de candidatos, os mesmos do banco de currículos.
+  // Filtros avançados de candidatos, os mesmos do banco de currículos, mais
+  // Status e Etapa, que só existem na lista da vaga.
   const [filtroCandidatos, setFiltroCandidatos] =
     React.useState<FiltroCandidatos>(FILTRO_VAZIO)
   const [filtrandoCandidatos, setFiltrandoCandidatos] = React.useState(false)
@@ -319,7 +323,7 @@ export function CandidatesTable({
   )
   const [columnVisibility, setColumnVisibility] = React.useState<
     Record<string, boolean>
-  >({ etapa_id: false })
+  >({})
   const [pagination, setPagination] = React.useState<PaginationState>({
     pageIndex: 0,
     pageSize: 10,
@@ -352,38 +356,12 @@ export function CandidatesTable({
     vagaStatus === 'vaga_congelada' ||
     vagaStatus === 'vaga_descontinuada'
 
-  // Convert column filters to candidato filters (status = backend is mapped in API route; search = debounced)
-  const filters = React.useMemo(() => {
-    const statusFilter = columnFilters.find(filter => filter.id === 'status')
-    const statusValue = statusFilter?.value as
-      | CandidatoStatus[]
-      | CandidatoStatus
-      | undefined
-    const statusArray =
-      statusValue === undefined || statusValue === null
-        ? undefined
-        : Array.isArray(statusValue)
-          ? statusValue.length > 0
-            ? statusValue
-            : undefined
-          : [statusValue]
-
-    const etapaFilter = columnFilters.find(f => f.id === 'etapa_id')?.value
-    const etapaId =
-      Array.isArray(etapaFilter) && etapaFilter.length > 0
-        ? etapaFilter[0]
-        : typeof etapaFilter === 'string'
-          ? etapaFilter
-          : undefined
-
-    return {
-      status: statusArray,
-      search: searchForApi.trim() || undefined,
-      etapa_id: etapaId,
-      candidato: filtroParaParametros(filtroCandidatos),
-      ordenar: ordenacao,
-    }
-  }, [columnFilters, searchForApi, filtroCandidatos, ordenacao])
+  // Filtros da API: status e etapa vêm do modal "Filtrar" (o status é mapeado
+  // para o do backend na rota); a busca chega com debounce.
+  const filters = React.useMemo(
+    () => filtrosDaListaDeCandidatos(filtroCandidatos, searchForApi, ordenacao),
+    [searchForApi, filtroCandidatos, ordenacao]
+  )
 
   const mudarOrdenacao = React.useCallback((valor: string) => {
     const nova = lerOrdenacao(valor)
@@ -424,20 +402,16 @@ export function CandidatesTable({
     filters,
   })
 
-  const etapaOptions = React.useMemo(() => {
-    const etapas = candidatos[0]?.vaga?.etapas ?? []
-    const recebida: { label: string; value: string; disabled: true } = {
-      label: 'Candidatura recebida',
-      value: '__candidatura_recebida__',
-      disabled: true,
-    }
-    return [
-      recebida,
-      ...etapas.map(e => ({
-        label: e.titulo ?? `Etapa ${e.ordem}`,
-        value: e.id,
-      })),
-    ]
+  // Etapas da vaga para o filtro. Vêm junto dos candidatos; guarda as últimas
+  // conhecidas para o filtro não perder as opções quando a busca não acha
+  // ninguém. "Candidatura recebida" fica de fora: a API não filtra por ela.
+  const etapasConhecidas = React.useRef<OpcaoEtapa[]>([])
+  const etapasDaVaga = React.useMemo(() => {
+    etapasConhecidas.current = opcoesDeEtapa(
+      candidatos[0]?.vaga?.etapas,
+      etapasConhecidas.current
+    )
+    return etapasConhecidas.current
   }, [candidatos])
 
   const handleConfirmCandidato = React.useCallback(
@@ -771,45 +745,13 @@ export function CandidatesTable({
             </Badge>
           )
         },
-        filterFn: (row, id, value) => {
-          const rowValue = row.getValue(id) as string
-          const arr = Array.isArray(value)
-            ? value
-            : value != null
-              ? [value]
-              : []
-          return arr.length > 0 && arr.includes(rowValue)
-        },
-        meta: {
-          label: 'Status',
-          variant: 'select',
-          options: [
-            { label: 'Aprovado', value: 'approved' },
-            { label: 'Pendente', value: 'pending' },
-            { label: 'Cancelado', value: 'cancelled' },
-            { label: 'Recusado', value: 'rejected' },
-          ],
-        },
-        enableColumnFilter: true,
+        // Status e Etapa filtram pelo modal "Filtrar", não pela barra.
+        meta: { label: 'Status' },
+        enableColumnFilter: false,
         size: 120,
       },
-      {
-        id: 'etapa_id',
-        accessorFn: (row): string | null => row.currentEtapaId ?? null,
-        header: () => 'Etapa',
-        cell: () => null,
-        meta: {
-          label: 'Etapa',
-          variant: 'select',
-          options: etapaOptions,
-        },
-        enableColumnFilter: true,
-        enableSorting: false,
-        enableHiding: false,
-        size: 180,
-      },
     ],
-    [etapaOptions]
+    []
   )
 
   const table = useReactTable({
@@ -1931,6 +1873,7 @@ export function CandidatesTable({
         onOpenChange={setFiltrandoCandidatos}
         filtro={filtroCandidatos}
         onAplicar={aplicarFiltroCandidatos}
+        etapas={etapasDaVaga}
       />
 
       {selectedCandidato && (
@@ -1948,23 +1891,41 @@ export function CandidatesTable({
 
       <DataTable table={table} onRowClick={handleRowClick}>
         <DataTableToolbar table={table}>
+          <Select value={ordenacao} onValueChange={mudarOrdenacao}>
+            <SelectTrigger
+              aria-label="Ordenar candidatos"
+              className="data-[size=default]:h-8 lg:data-[size=default]:h-12"
+            >
+              <span className="flex items-center gap-2">
+                <span>Ordenar por:</span>
+                <SelectValue />
+              </span>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="recentes">
+                <span className="flex items-center gap-2">
+                  <Clock className="text-foreground" />
+                  Mais recentes
+                </span>
+              </SelectItem>
+              <SelectItem value="pontuacao">
+                <span className="flex items-center gap-2">
+                  <RankingIcon />
+                  Ranking
+                </span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
           <BotaoFiltro
             filtro={filtroCandidatos}
             onClick={() => setFiltrandoCandidatos(true)}
+            className="h-8 lg:h-12"
           />
-          <Select value={ordenacao} onValueChange={mudarOrdenacao}>
-            <SelectTrigger className="w-48" aria-label="Ordenar candidatos">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="recentes">Mais recentes</SelectItem>
-              <SelectItem value="pontuacao">Pontuação</SelectItem>
-            </SelectContent>
-          </Select>
         </DataTableToolbar>
         <FiltrosAplicados
           filtro={filtroCandidatos}
           onChange={aplicarFiltroCandidatos}
+          etapas={etapasDaVaga}
         />
 
         <DataTableActionBar table={table}>

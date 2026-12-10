@@ -181,8 +181,10 @@ describe('BFF de candidaturas', () => {
     'utf8'
   )
 
+  // A regra do ordenar (ranking só dentro de uma vaga) tem teste de
+  // comportamento em parametros-candidaturas.test.ts.
   test('repassa o ordenar pela regra da vaga', () => {
-    assert.match(routeSource, /parametroOrdenarDaApi\(/)
+    assert.match(routeSource, /parametrosDaApiDeCandidaturas\(/)
   })
 
   test('devolve só a nota total, sem o detalhamento por critério', () => {
