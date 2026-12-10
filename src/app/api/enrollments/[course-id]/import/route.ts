@@ -1,5 +1,32 @@
 import { postApiV1CoursesCourseIdEnrollmentsImport } from '@/http-gorio/inscricoes/inscricoes'
+import { extractCourseApiErrorMessage } from '@/lib/course-api-error-message'
 import { type NextRequest, NextResponse } from 'next/server'
+
+/**
+ * Mensagem que o toast mostra quando a Go API recusa a importação: o `error`
+ * (ou `message`) do JSON, o texto puro do gateway ou o texto da página HTML do
+ * Heimdall/Envoy (DEV-1105). Sem motivo no corpo, o texto genérico com o status.
+ */
+function importErrorMessage(raw: unknown, status: number): string {
+  const fallback = `Erro ${status} ao importar inscrições`
+
+  if (typeof raw === 'string' && raw.trimStart().startsWith('<')) {
+    // Heimdall/Envoy returns an HTML error page — extract only the meaningful text
+    // e.g. "denied by ext_authz: JWT validation failed: ..."
+    const bodyText = raw.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? raw
+    const stripped = bodyText
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    // If stripped is just "403 Forbidden" or similar, use a friendly message instead
+    if (/^\d{3}\s/.test(stripped)) {
+      return `Sem permissão para importar inscrições (${status})`
+    }
+    return extractCourseApiErrorMessage(stripped) ?? fallback
+  }
+
+  return extractCourseApiErrorMessage(raw) ?? fallback
+}
 
 export async function POST(
   request: NextRequest,
@@ -56,33 +83,12 @@ export async function POST(
     }
 
     // customFetchGoRio parses the body by content-type:
-    // - JSON → object (Go API error shape: { message?, code? })
-    // - HTML/plain → string (Heimdall/Envoy error page)
-    const raw = response.data as string | { message?: string } | null
-
-    let errorMessage: string
-    if (typeof raw === 'string') {
-      const isHtml = raw.trimStart().startsWith('<')
-      if (isHtml) {
-        // Heimdall/Envoy returns an HTML error page — extract only the meaningful text
-        // e.g. "denied by ext_authz: JWT validation failed: ..."
-        const bodyText = raw.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? raw
-        const stripped = bodyText
-          .replace(/<[^>]+>/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim()
-        // If stripped is just "403 Forbidden" or similar, use a friendly message instead
-        errorMessage = /^\d{3}\s/.test(stripped)
-          ? `Sem permissão para importar inscrições (${response.status})`
-          : stripped
-      } else {
-        errorMessage =
-          raw.trim() || `Erro ${response.status} ao importar inscrições`
-      }
-    } else {
-      errorMessage =
-        raw?.message ?? `Erro ${response.status} ao importar inscrições`
-    }
+    // - JSON → object (Go API error shape: { error } — the generated
+    //   ModelsErrorResponse says { message, code }, but the API does not use it
+    //   on this route)
+    // - HTML/plain → string (Heimdall/Envoy error page or gateway text)
+    const raw: unknown = response.data
+    const errorMessage = importErrorMessage(raw, response.status)
 
     console.error(
       `[enrollments/import] Backend returned ${response.status}. Raw body:`,
