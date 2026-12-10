@@ -1,4 +1,5 @@
 import type { RuntimeFeatureFlags } from '@/lib/feature-flags'
+import { getAllowedRoles } from '@/lib/route-permissions'
 import {
   COURSES_DASHBOARD_ROLES,
   COURSES_ROLES,
@@ -51,6 +52,7 @@ type Group = {
 }
 
 const COURSES_DASHBOARD_HREF = '/gorio/courses/dashboard'
+const ACCOUNT_HREF = '/account'
 
 /**
  * Menu completo. `featureFlags` vem do servidor (`getRuntimeFeatureFlags()`,
@@ -349,21 +351,12 @@ export function getMenuList(
           allowedRoles: ['admin', 'superadmin'],
         },
         {
-          href: '/account',
+          href: ACCOUNT_HREF,
           label: 'Minha conta',
           icon: Settings,
-          allowedRoles: [
-            'admin',
-            'superadmin',
-            'go:admin',
-            'go:cursos:casa_civil',
-            'go:cursos:editor',
-            'busca:services:admin',
-            'busca:services:editor',
-            'go:empregabilidade:admin',
-            'go:empregabilidade:editor_sem_curadoria',
-            'go:empregabilidade:editor_com_curadoria',
-          ],
+          // Os mesmos papéis da regra da rota (DEV-1074): uma lista própria aqui
+          // já deixou de fora o Banco de currículos. Sem regra, ninguém vê o item.
+          allowedRoles: [...(getAllowedRoles(ACCOUNT_HREF) ?? [])],
         },
       ],
     },
