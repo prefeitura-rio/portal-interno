@@ -4,6 +4,10 @@ import {
 } from '@/http-gorio/empregabilidade-candidaturas/empregabilidade-candidaturas'
 import type { GetApiV1EmpregabilidadeCandidaturasParams } from '@/http-gorio/models/getApiV1EmpregabilidadeCandidaturasParams'
 import { cleanCPF } from '@/lib/cpf-validator'
+import {
+  buscarTodasAsCandidaturas,
+  paginaDeCandidaturas,
+} from '@/lib/exportacao-candidaturas'
 import { notaTotal } from '@/lib/ordenacao-candidatos'
 import { parametrosDaApiDeCandidaturas } from '@/lib/parametros-candidaturas'
 import { sanitizeRmiValue } from '@/lib/rmi-value'
@@ -147,17 +151,36 @@ export async function GET(request: Request) {
           cancelledCount: vagaCongelada + vagaDescontinuada,
         }
       } else if (idVaga) {
-        // Fallback: when API does not return resumo, fetch full list and compute (legacy)
-        const summaryResponse = await getApiV1EmpregabilidadeCandidaturas({
-          page: 1,
-          pageSize: 10000,
-          vagaId: idVaga,
-        })
-        if (summaryResponse.status === 200) {
-          const summaryData = summaryResponse.data as any
-          const allCandidaturas =
-            summaryData.data || summaryData.candidaturas || []
-          const allMapped = allCandidaturas.map(mapCandidatura)
+        // Fallback: when API does not return resumo, fetch full list and compute (legacy).
+        // A API entrega até 1000 por página e, pedindo mais, volta para 10 sem
+        // erro: a lista inteira vem página a página.
+        try {
+          const { candidatos: allMapped } = await buscarTodasAsCandidaturas(
+            async (summaryPage, summaryPageSize) => {
+              const summaryResponse = await getApiV1EmpregabilidadeCandidaturas(
+                {
+                  page: summaryPage,
+                  pageSize: summaryPageSize,
+                  vagaId: idVaga,
+                }
+              )
+              if (summaryResponse.status !== 200) {
+                throw new Error(
+                  `Falha ao buscar candidaturas (${summaryResponse.status})`
+                )
+              }
+              const summaryData = summaryResponse.data as any
+              return paginaDeCandidaturas<ReturnType<typeof mapCandidatura>>(
+                (summaryData.data || summaryData.candidaturas || []).map(
+                  mapCandidatura
+                ),
+                {
+                  total: summaryData.meta?.total,
+                  totalPages: summaryData.meta?.total_pages,
+                }
+              )
+            }
+          )
           summary = {
             total: allMapped.length,
             pendingCount: allMapped.filter((c: any) => c.status === 'pending')
@@ -170,6 +193,12 @@ export async function GET(request: Request) {
               (c: any) => c.status === 'cancelled'
             ).length,
           }
+        } catch (summaryError) {
+          // Resumo incompleto não vale: fica zerado, como quando a API falhava.
+          console.error(
+            'Erro ao calcular o resumo das candidaturas:',
+            summaryError instanceof Error ? summaryError.message : 'Erro'
+          )
         }
       }
 
