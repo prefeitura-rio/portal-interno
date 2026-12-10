@@ -211,3 +211,148 @@ describe('menu lateral: flag de runtime da Dashboard de Capacitações (DEV-644)
     ])
   })
 })
+
+// DEV-1074: o item "Minha conta" não aparecia para `go:curriculos:admin` e
+// `go:curriculos:editor`, embora a rota `/account` e o HEIMDALL_RBAC.md os
+// aceitem: o item tinha uma lista de papéis própria, que ficou para trás quando
+// o Banco de currículos entrou na regra da rota. Agora o item usa a regra.
+describe('menu lateral: Minha conta (DEV-1074)', () => {
+  type MenuList = ReturnType<typeof getMenuList>
+
+  function labelsOf(menu: MenuList, groupLabel: string) {
+    return (
+      menu
+        .find(group => group.groupLabel === groupLabel)
+        ?.menus.map(item => item.label) ?? []
+    )
+  }
+
+  // Todo item do menu que leva a uma página, em qualquer nível de submenu
+  function itemsWithHref(menu: MenuList) {
+    const found: { href: string; label: string; allowedRoles?: string[] }[] = []
+    const visit = (item: {
+      href?: string
+      label: string
+      allowedRoles?: string[]
+      submenus?: unknown[]
+    }) => {
+      if (item.href) {
+        found.push({
+          href: item.href,
+          label: item.label,
+          allowedRoles: item.allowedRoles,
+        })
+      }
+      for (const child of (item.submenus ?? []) as (typeof item)[]) {
+        visit(child)
+      }
+    }
+    for (const group of menu) {
+      for (const item of group.menus) {
+        visit(item)
+      }
+    }
+    return found
+  }
+
+  test('os papéis do Banco de currículos veem "Minha conta" no grupo Configurações', () => {
+    for (const role of ['go:curriculos:admin', 'go:curriculos:editor']) {
+      const filtered = getFilteredMenuList('/', [role], FLAGS_ON)
+      assert.deepEqual(
+        labelsOf(filtered, 'Configurações'),
+        ['Minha conta'],
+        role
+      )
+      const minhaConta = filtered
+        .flatMap(group => group.menus)
+        .find(item => item.label === 'Minha conta')
+      assert.equal(minhaConta?.href, '/account', role)
+    }
+  })
+
+  test('todo papel que a rota /account aceita vê o item "Minha conta"', async () => {
+    const { ROUTE_PERMISSIONS } = await import('../route-permissions.ts')
+    const roles = ROUTE_PERMISSIONS['/account']
+    assert.ok(roles.length > 0)
+    for (const role of roles) {
+      const hrefs = itemsWithHref(getFilteredMenuList('/', [role], FLAGS_ON))
+      assert.ok(
+        hrefs.some(item => item.href === '/account'),
+        `${role} não vê "Minha conta"`
+      )
+    }
+  })
+
+  test('o item usa os mesmos papéis da rota /account', async () => {
+    const { ROUTE_PERMISSIONS } = await import('../route-permissions.ts')
+    const item = itemsWithHref(getMenuList('/', FLAGS_ON)).find(
+      entry => entry.href === '/account'
+    )
+    assert.ok(item)
+    assert.equal(item.label, 'Minha conta')
+    assert.deepEqual(item.allowedRoles, ROUTE_PERMISSIONS['/account'])
+  })
+
+  test('todo item do menu com página tem os papéis da regra da rota', async () => {
+    const { getAllowedRoles } = await import('../route-permissions.ts')
+    const sorted = (roles?: readonly string[]) => [...(roles ?? [])].sort()
+    for (const item of itemsWithHref(getMenuList('/', FLAGS_ON))) {
+      assert.deepEqual(
+        sorted(item.allowedRoles),
+        sorted(getAllowedRoles(item.href) ?? []),
+        `${item.label} (${item.href})`
+      )
+    }
+  })
+
+  test('papel que a rota /account não aceita não vê "Minha conta"', () => {
+    for (const roles of [['go:papel:inexistente'], ['viewer'], ['']]) {
+      const filtered = getFilteredMenuList('/', roles, FLAGS_ON)
+      assert.deepEqual(filtered, [], roles.join())
+    }
+    assert.deepEqual(getFilteredMenuList('/', [], FLAGS_ON), [])
+    assert.deepEqual(getFilteredMenuList('/', null, FLAGS_ON), [])
+    assert.deepEqual(getFilteredMenuList('/', undefined, FLAGS_ON), [])
+  })
+
+  test('o Banco de currículos não ganha outros itens: só Dashboard, o módulo e Minha conta', () => {
+    for (const role of ['go:curriculos:admin', 'go:curriculos:editor']) {
+      const filtered = getFilteredMenuList('/', [role], FLAGS_ON)
+      assert.deepEqual(
+        filtered.map(group => ({
+          group: group.groupLabel,
+          items: group.menus.map(item => item.label),
+        })),
+        [
+          { group: '', items: ['Dashboard'] },
+          { group: 'Oportunidades Cariocas', items: ['Banco de currículos'] },
+          { group: 'Configurações', items: ['Minha conta'] },
+        ],
+        role
+      )
+    }
+  })
+
+  test('Redirecionamentos continua só para admin e superadmin', () => {
+    for (const role of ['admin', 'superadmin']) {
+      const filtered = getFilteredMenuList('/', [role], FLAGS_ON)
+      assert.deepEqual(
+        labelsOf(filtered, 'Configurações'),
+        ['Redirecionamentos', 'Minha conta'],
+        role
+      )
+    }
+    for (const role of [
+      'go:admin',
+      'go:empregabilidade:editor_com_curadoria',
+      'busca:services:editor',
+    ]) {
+      const filtered = getFilteredMenuList('/', [role], FLAGS_ON)
+      assert.deepEqual(
+        labelsOf(filtered, 'Configurações'),
+        ['Minha conta'],
+        role
+      )
+    }
+  })
+})
