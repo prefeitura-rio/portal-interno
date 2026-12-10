@@ -128,15 +128,20 @@ export async function getUserFromHeimdallWithCache(
 
 export async function handleExpiredToken(
   request: NextRequest,
-  refreshToken: string | undefined
+  refreshToken: string | undefined,
+  requestHeaders?: Headers
 ): Promise<NextResponse> {
   // Try to refresh the token if we have a refresh token
   if (refreshToken) {
     const refreshResult = await refreshAccessToken(refreshToken)
 
     if (refreshResult.success && refreshResult.accessToken) {
-      // Token refresh successful, create response with new tokens
-      const response = NextResponse.next()
+      // Token refresh successful, create response with new tokens. A página
+      // segue para a renderização, então leva os cabeçalhos da requisição que
+      // o middleware montou (o nonce e a CSP: DEV-1072)
+      const response = NextResponse.next(
+        requestHeaders ? { request: { headers: requestHeaders } } : undefined
+      )
 
       // Set new tokens in cookies
       response.cookies.set(

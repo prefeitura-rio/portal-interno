@@ -7,6 +7,7 @@
 3. Middleware consulta Heimdall `GET /users/me` (cache só na memória do servidor, chaveado pelo `access_token`: `src/lib/heimdall-user-cache.ts`). O cookie legado `heimdall_user` vinha do cliente e **nunca** decide papéis nem CPF; não reintroduza cache de autorização em cookie sem assinatura.
 4. `hasRouteAccess(path, roles)` via `ROUTE_PERMISSIONS` (páginas).
 5. Rotas de API (`/api/*`): `hasApiRouteAccess` via `API_ROUTE_PERMISSIONS`, no mesmo middleware; responde `401`/`403` em JSON e nega rota sem regra.
+6. Páginas: o middleware também aplica a `Content-Security-Policy` com nonce por requisição (seção [CSP](#csp-content-security-policy)).
 
 **Não use next-auth.** Auth é cookies Keycloak + Heimdall; não há camada Auth.js.
 
@@ -17,6 +18,7 @@ Diferente do [superapp](https://github.com/prefeitura-rio/superapp): aqui **Heim
 | Concern | Path |
 |---------|------|
 | Middleware (auth, RBAC, CSP, flag MEI) | `src/middleware.ts` |
+| CSP (nonce e política) | `src/lib/csp.ts`, `src/app/layout.tsx` |
 | Mapa rota → papéis | `src/lib/route-permissions.ts` |
 | Constantes de papéis | `src/types/heimdall-roles.ts` |
 | Helpers middleware / Heimdall fetch | `src/lib/middleware-helpers.ts` |
@@ -25,6 +27,18 @@ Diferente do [superapp](https://github.com/prefeitura-rio/superapp): aqui **Heim
 | Refresh | `src/lib/token-refresh.ts`, `docs/TOKEN_REFRESH_STRATEGY.md` |
 | Auth API | `src/app/api/auth/{callback/keycloak,refresh,logout,token-status}` |
 | Context/hooks client | `src/contexts/heimdall-user-context.tsx`, `src/hooks/use-heimdall-user.ts` |
+
+## CSP (Content-Security-Policy)
+
+Toda resposta de **página** (HTML) sai com `Content-Security-Policy` (OWASP ASVS V14.4.3); as de API (`/api/*`, JSON) ficam sem. Está **em vigor**, não em `Report-Only`.
+
+- `src/middleware.ts` gera um nonce por requisição (`generateNonce`), monta a política (`buildContentSecurityPolicy`) e a grava na **requisição** (`x-nonce` e `Content-Security-Policy`, de onde o Next tira o nonce e o carimba em todos os scripts dele) e na **resposta** (o que o navegador aplica). Toda resposta de página que segue para a renderização repassa os cabeçalhos da requisição (`NextResponse.next({ request: { headers } })`), inclusive a que `handleExpiredToken` devolve depois de renovar o token; se criar outra, passe os mesmos `requestHeaders`.
+- `src/app/layout.tsx` é `force-dynamic` (página estática não recebe nonce: o Next só o aplica numa página renderizada na requisição) e passa o nonce ao `ThemeProvider` (o script inline do tema). Script inline novo precisa do nonce: `(await headers()).get(CSP_NONCE_HEADER)`.
+- `script-src 'self' 'nonce-…' 'strict-dynamic'`: markup injetado (`<script>` inline, `onerror=`, `javascript:`) e `<script src>` sem o nonce não rodam, que é o que fecha o XSS comum; com `strict-dynamic`, script criado por um script com nonce herda a confiança (os chunks do Next), então a CSP não substitui sanitizar o que entra no DOM. `style-src` mantém `'unsafe-inline'` (Radix, sonner, TipTap usam `style` inline). `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`. Sem `unsafe-eval` em produção.
+- Origens liberadas, e só elas: GCS (`https://storage.googleapis.com`) em `img-src` e `connect-src` (as imagens e o `PUT` do upload por URL assinada); em `frame-src`, `*.acesso.gov.br` (o iframe oculto do "Sair" no Chrome: `sso.*/logout` responde 302 para `servicos.*`, e o `frame-src` vale para cada redirecionamento) e o Keycloak da Identidade Carioca (o `post_logout_redirect_uri`), este lido de `NEXT_PUBLIC_IDENTIDADE_CARIOCA_BASE_URL` (e o Gov.br de `NEXT_PUBLIC_GOVBR_BASE_URL`, se fora de `acesso.gov.br`). O login e o logout são navegações de topo (a CSP não as restringe) e o BFF é a própria origem.
+- Tela nova que carrega imagem de outro host, ou o navegador que chama outra origem, **precisa** do host em `src/lib/csp.ts` (e em `src/lib/__tests__/csp.test.ts`); senão o navegador bloqueia e a violação aparece no console. Não use `'unsafe-inline'`/`'unsafe-eval'` em `script-src` nem `https:` aberto para contornar.
+- `src/instrumentation-client.ts` liga o `jitless` do Zod no navegador: o Zod 4 sonda `new Function` para compilar schemas, e sem `unsafe-eval` essa sonda vira uma violação no console. Biblioteca nova que use `eval`/`new Function` no navegador tem o mesmo efeito: confira o console de uma tela que a use.
+- Em `next dev` entram `'unsafe-eval'` (o React remonta erros do servidor com `eval`) e `ws:`/`wss:` (HMR).
 
 ## Papéis (exemplos)
 
