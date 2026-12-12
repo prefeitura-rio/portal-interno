@@ -42,6 +42,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
+      - name: Test staging BlueGreen promotion
+        run: bash .github/scripts/test-staging-bluegreen.sh
+
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
