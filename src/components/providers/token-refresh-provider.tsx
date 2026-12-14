@@ -1,28 +1,17 @@
 'use client'
 
 import { useTokenRefresh } from '@/hooks/use-token-refresh'
-import { useEffect } from 'react'
 
 interface TokenRefreshProviderProps {
   children: React.ReactNode
 }
 
+/**
+ * Cobre as páginas privadas. Não dispara no mount: a navegação que abriu a
+ * página já passou pelo middleware. O intervalo cobre quem fica na tela até
+ * o access entrar na folga de 60 s.
+ */
 export function TokenRefreshProvider({ children }: TokenRefreshProviderProps) {
-  const { startTokenMonitoring, stopTokenMonitoring, isMonitoring } =
-    useTokenRefresh({
-      checkInterval: 1, // Verificar a cada 1 minuto
-      refreshBeforeExpiry: 2, // Refresh 2 minutos antes da expiração
-    })
-
-  useEffect(() => {
-    // Iniciar o monitoramento quando o componente é montado
-    startTokenMonitoring()
-
-    // Cleanup ao desmontar
-    return () => {
-      stopTokenMonitoring()
-    }
-  }, [startTokenMonitoring, stopTokenMonitoring])
-
+  useTokenRefresh()
   return <>{children}</>
 }

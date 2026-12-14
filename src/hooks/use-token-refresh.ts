@@ -1,155 +1,51 @@
 import { SSO_LOGOUT_ROUTE } from '@/constants/url'
-import { type TokenStatus, decideTokenRefreshAction } from '@/lib/token-status'
 import { useCallback, useEffect, useRef } from 'react'
 
-interface UseTokenRefreshOptions {
-  /** Intervalo em minutos para verificar a expiração do token (padrão: 0.25 minutos = 15 segundos) */
-  checkInterval?: number
-  /** Minutos antes da expiração para fazer o refresh (padrão: 0.5 minutos = 30 segundos) */
-  refreshBeforeExpiry?: number
-}
+const CHECK_INTERVAL_MS = 60_000
 
-interface UseTokenRefreshReturn {
-  /** Iniciar o monitoramento do token */
-  startTokenMonitoring: () => void
-  /** Parar o monitoramento do token */
-  stopTokenMonitoring: () => void
-  /** Verificar se o monitoramento está ativo */
-  isMonitoring: boolean
-}
+/**
+ * Enquanto a aba privada está aberta, pede renovação a cada 60 s e ao voltar
+ * para a aba. O POST não chama o Keycloak se o access ainda tem mais de 60 s.
+ * 401 (refresh morto) vai ao logout SSO. 503 e falha de rede não deslogam.
+ */
+export function useTokenRefresh(): void {
+  const inFlight = useRef(false)
+  const stopped = useRef(false)
 
-export function useTokenRefresh(
-  options: UseTokenRefreshOptions = {}
-): UseTokenRefreshReturn {
-  const {
-    checkInterval = 1, // 1 minuto
-    refreshBeforeExpiry = 2, // Refresh 2 minutos antes da expiração
-  } = options
-
-  const intervalRef = useRef<NodeJS.Timeout | null>(null)
-  const isMonitoringRef = useRef(false)
-
-  const stopTokenMonitoring = useCallback(() => {
-    if (!isMonitoringRef.current) {
-      return
-    }
-
-    console.log('🛑 Stopping automatic token monitoring')
-
-    isMonitoringRef.current = false
-
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-      intervalRef.current = null
-    }
-  }, [])
-
-  const refreshToken = useCallback(async (): Promise<boolean> => {
+  const checkAndRefreshToken = useCallback(async () => {
+    if (inFlight.current || stopped.current) return
+    inFlight.current = true
     try {
-      console.log('🔄 Refreshing access token...')
-
       const response = await fetch('/api/auth/refresh', {
         method: 'POST',
         credentials: 'include',
-        cache: 'no-store', // CRÍTICO: Nunca cachear refresh de token
+        cache: 'no-store',
       })
 
-      if (response.ok) {
-        console.log('✅ Access token refreshed successfully')
-        return true
+      if (response.status === 401) {
+        stopped.current = true
+        window.location.assign(SSO_LOGOUT_ROUTE)
       }
-
-      console.error('❌ Token refresh failed:', response.status)
-      return false
-    } catch (error) {
-      console.error('❌ Error during token refresh:', error)
-      return false
+    } catch {
+      // Rede: a próxima verificação tenta de novo. Não desloga.
+    } finally {
+      inFlight.current = false
     }
   }, [])
 
-  const checkAndRefreshToken = useCallback(async () => {
-    try {
-      console.log('[useTokenRefresh] Checking token status...')
-
-      // Verificar o status do token
-      const tokenStatusResponse = await fetch('/api/auth/token-status', {
-        credentials: 'include',
-        cache: 'no-store', // CRÍTICO: Nunca cachear status de token
-      })
-
-      if (!tokenStatusResponse.ok) {
-        console.log('🔍 User not authenticated, stopping token monitoring')
-        stopTokenMonitoring()
-        return
-      }
-
-      // O endpoint devolve só metadados (nunca os JWTs dos cookies HttpOnly)
-      const tokenData: TokenStatus = await tokenStatusResponse.json()
-      console.log('[useTokenRefresh] Token status:', {
-        isExpired: tokenData.isExpired,
-        hasRefreshToken: tokenData.hasRefreshToken,
-        expiresAt: tokenData.expiresAt,
-      })
-
-      const action = decideTokenRefreshAction(
-        tokenData,
-        Date.now(),
-        refreshBeforeExpiry
-      )
-
-      if (action === 'logout') {
-        console.log('❌ No refresh token available, redirecting to login...')
-        window.location.assign(SSO_LOGOUT_ROUTE)
-        return
-      }
-
-      // Token expirado (com refresh_token) ou próximo da expiração
-      if (action === 'refresh') {
-        console.log('🚨 Token expired or close to expiry, refreshing...')
-
-        const refreshSuccess = await refreshToken()
-
-        if (!refreshSuccess) {
-          console.error('❌ Refresh failed, redirecting to login...')
-          window.location.assign(SSO_LOGOUT_ROUTE)
-        }
-      }
-    } catch (error) {
-      console.error('❌ Error during token verification:', error)
-      // Em caso de erro, parar o monitoramento para evitar loops
-      stopTokenMonitoring()
-    }
-  }, [refreshBeforeExpiry, refreshToken, stopTokenMonitoring])
-
-  const startTokenMonitoring = useCallback(() => {
-    if (isMonitoringRef.current) {
-      return
-    }
-
-    console.log('🚀 Starting automatic token monitoring')
-
-    isMonitoringRef.current = true
-
-    // Verificação imediata
-    checkAndRefreshToken()
-
-    // Configurar intervalo
-    intervalRef.current = setInterval(
-      checkAndRefreshToken,
-      checkInterval * 60 * 1000 // Converter minutos para milissegundos
-    )
-  }, [checkInterval, checkAndRefreshToken])
-
-  // Cleanup ao desmontar
   useEffect(() => {
-    return () => {
-      stopTokenMonitoring()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void checkAndRefreshToken()
+      }
     }
-  }, [stopTokenMonitoring])
 
-  return {
-    startTokenMonitoring,
-    stopTokenMonitoring,
-    isMonitoring: isMonitoringRef.current,
-  }
+    const intervalId = setInterval(checkAndRefreshToken, CHECK_INTERVAL_MS)
+    document.addEventListener('visibilitychange', onVisible)
+
+    return () => {
+      clearInterval(intervalId)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [checkAndRefreshToken])
 }

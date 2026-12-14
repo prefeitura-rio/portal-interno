@@ -22,7 +22,7 @@ Repo GitHub: [prefeitura-rio/portal-interno](https://github.com/prefeitura-rio/p
 
 ## Identidade e autorização
 
-- Keycloak (`idrio_cidadao`) emite JWTs (cookies no portal).
+- Keycloak (`idrio_cidadao`) emite JWTs (cookies no portal). A renovação da sessão está em [`docs/TOKEN_REFRESH_STRATEGY.md`](../TOKEN_REFRESH_STRATEGY.md).
 - **Heimdall** resolve grupos/papéis (`GET /api/v1/users/me`) — **obrigatório** neste app (diferente do superapp).
 - Matriz detalhada: [`HEIMDALL_RBAC.md`](../../HEIMDALL_RBAC.md).
 

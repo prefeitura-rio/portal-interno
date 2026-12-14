@@ -42,7 +42,7 @@ const { GET: ssoLogoutGovbr } = await import(
   '../../app/api/auth/sso-logout/govbr/route.ts'
 )
 const { GET: localLogout } = await import('../../app/api/auth/logout/route.ts')
-const { handleExpiredToken } = await import('../middleware-helpers.ts')
+const { evaluateSessionRenewal } = await import('../middleware-helpers.ts')
 const { NextRequest } = await import('next/server.js')
 
 const APP_ORIGIN = 'https://admin.portal.invalid'
@@ -57,6 +57,13 @@ function syntheticIdToken(iss: string): string {
   const encode = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString('base64url')
   return `${encode({ alg: 'none' })}.${encode({ iss })}.assinatura`
+}
+
+function jwtWithExp(offsetSeconds: number): string {
+  const encode = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString('base64url')
+  const exp = Math.floor(Date.now() / 1000) + offsetSeconds
+  return `${encode({ alg: 'none' })}.${encode({ exp })}.sig`
 }
 
 function request(
@@ -370,18 +377,21 @@ describe('falha de renovação no middleware (PREF-756)', () => {
       )
       const idToken = syntheticIdToken(ISSUER)
 
-      const response = await handleExpiredToken(
+      const renewal = await evaluateSessionRenewal(
         request(
           '/gorio',
           {
-            access_token: 'expirado',
-            refresh_token: 'refresh-sintetico',
+            access_token: jwtWithExp(-60),
+            refresh_token: jwtWithExp(86_400),
             id_token: idToken,
           },
           { 'sec-fetch-site': site }
-        ),
-        'refresh-sintetico'
+        )
       )
+
+      assert.equal(renewal.action, 'dead')
+      if (renewal.action !== 'dead') return
+      const response = renewal.response
 
       assert.equal(response.status, 303)
       assert.equal(response.headers.get('cache-control'), 'no-store')
@@ -404,14 +414,20 @@ describe('falha de renovação no middleware (PREF-756)', () => {
       async () => new Response('{"error":"invalid_grant"}', { status: 400 })
     )
 
-    const response = await handleExpiredToken(
+    const renewal = await evaluateSessionRenewal(
       request(
         '/gorio',
-        { access_token: 'expirado', refresh_token: 'refresh-sintetico' },
+        {
+          access_token: jwtWithExp(-60),
+          refresh_token: jwtWithExp(86_400),
+        },
         { 'Sec-Purpose': 'prefetch' }
-      ),
-      'refresh-sintetico'
+      )
     )
+
+    assert.equal(renewal.action, 'dead')
+    if (renewal.action !== 'dead') return
+    const response = renewal.response
 
     assert.equal(response.status, 503)
     assert.equal(response.headers.getSetCookie().length, 0)
@@ -438,12 +454,15 @@ describe('falha de renovação no middleware (PREF-756)', () => {
         )
     )
 
-    const response = await handleExpiredToken(
-      request('/gorio', { refresh_token: 'refresh-antigo' }),
-      'refresh-antigo'
+    const renewal = await evaluateSessionRenewal(
+      request('/gorio', { refresh_token: jwtWithExp(86_400) })
     )
 
-    assert.equal(response.status, 200)
+    assert.equal(renewal.action, 'redirect')
+    if (renewal.action !== 'redirect') return
+    const response = renewal.response
+    assert.equal(response.status, 307)
+    assert.equal(response.headers.get('location'), `${APP_ORIGIN}/gorio`)
     assert.equal(response.cookies.get('id_token')?.value, idToken)
     assert.equal(response.cookies.get('access_token')?.value, access)
   })
