@@ -41,6 +41,7 @@ process.env.HEIMDALL_BASE_API_URL = 'https://heimdall.test/'
 process.env.NEXT_PUBLIC_IDENTIDADE_CARIOCA_BASE_URL =
   'https://keycloak.invalid/realms/teste/protocol/openid-connect'
 process.env.NEXT_PUBLIC_IDENTIDADE_CARIOCA_CLIENT_ID = 'portal-teste'
+process.env.IDENTIDADE_CARIOCA_CLIENT_SECRET = 'segredo-de-teste'
 process.env.NEXT_PUBLIC_GOVBR_BASE_URL = 'https://govbr.invalid/'
 
 const { NextRequest } = await import('next/server')
@@ -233,11 +234,14 @@ describe('middleware: Content-Security-Policy nas páginas (DEV-1072)', () => {
     assertCarriesCsp(toUnauthorized, 'redirect para /unauthorized')
   })
 
-  test('token expirado com refresh que dá certo: a página segue com o nonce e a CSP', async () => {
-    const exp = Math.floor(Date.now() / 1000) + 600
+  test('token expirado com refresh válido vira 307 com os cookies novos e a CSP', async () => {
+    const now = Math.floor(Date.now() / 1000)
     const novoAccess = makeToken('usuario-renovado', 600)
     const novoRefresh = `${base64Url('{"alg":"none"}')}.${base64Url(
-      JSON.stringify({ sub: 'u', exp: exp + 1800 })
+      JSON.stringify({ sub: 'u', exp: now + 86_400 })
+    )}.sig`
+    const refreshAtual = `${base64Url('{"alg":"none"}')}.${base64Url(
+      JSON.stringify({ exp: now + 86_400 })
     )}.sig`
     globalThis.fetch = mock.fn(
       async () =>
@@ -246,26 +250,33 @@ describe('middleware: Content-Security-Policy nas páginas (DEV-1072)', () => {
             access_token: novoAccess,
             refresh_token: novoRefresh,
             expires_in: 600,
-            refresh_expires_in: 1800,
+            refresh_expires_in: 86_400,
           }),
           { status: 200, headers: { 'content-type': 'application/json' } }
         )
     )
     const expirado = makeToken('usuario-expirado', -60)
 
-    // /description é pública e, com sessão, também confere a validade do token
     for (const path of ['/gorio/courses', '/description']) {
       const response = await middleware(
         new NextRequest(`http://localhost${path}`, {
           headers: {
-            cookie: `access_token=${expirado}; refresh_token=refresh-sintetico`,
+            cookie: `access_token=${expirado}; refresh_token=${refreshAtual}`,
           },
         })
       )
 
       assert.ok(response, path)
-      assertPassesNonceToRender(response, `${path} com refresh`)
+      assert.equal(response.status, 307, path)
+      assert.equal(
+        response.headers.get('location'),
+        `http://localhost${path}`,
+        path
+      )
+      assertCarriesCsp(response, `${path} com refresh`)
+      assert.equal(response.headers.get('x-middleware-next'), null, path)
       assert.equal(response.cookies.get('access_token')?.value, novoAccess)
+      assert.equal(response.cookies.get('refresh_token')?.value, novoRefresh)
     }
   })
 

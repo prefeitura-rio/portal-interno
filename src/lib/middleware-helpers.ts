@@ -4,14 +4,19 @@ import { REDIRECT_WHEN_UNAUTHORIZED_ROUTE } from '../constants/url'
 import {
   AUTH_COOKIE_CONFIG,
   HEIMDALL_USER_COOKIE_NAME,
-  getAccessTokenCookieConfig,
-  getIdTokenCookieConfig,
-  getRefreshTokenCookieConfig,
+  getSessionCookieConfig,
 } from './auth-cookie-config'
+import { logoutFromKeycloak } from './auth-logout'
+import { isBrokerLogoutEnabled } from './broker-logout'
 import { resolveHeimdallUser } from './heimdall-user-cache'
 import { getLogUserRef, redactCpfForLog } from './log-user-ref'
 import { handleSsoLogout } from './sso-logout'
-import { refreshAccessToken } from './token-refresh'
+import {
+  accessNeedsRefresh,
+  accessStillUsable,
+  refreshAccessToken,
+  refreshStillValid,
+} from './token-refresh'
 
 type HeimdallUserFromApi = {
   id: number
@@ -126,59 +131,126 @@ export async function getUserFromHeimdallWithCache(
   )
 }
 
-export async function handleExpiredToken(
-  request: NextRequest,
-  refreshToken: string | undefined,
-  requestHeaders?: Headers
-): Promise<NextResponse> {
-  // Try to refresh the token if we have a refresh token
-  if (refreshToken) {
-    const refreshResult = await refreshAccessToken(refreshToken)
+const RENEW_SKIP_PATHS = new Set(['/unauthorized', '/login-error'])
 
-    if (refreshResult.success && refreshResult.accessToken) {
-      // Token refresh successful, create response with new tokens. A página
-      // segue para a renderização, então leva os cabeçalhos da requisição que
-      // o middleware montou (o nonce e a CSP: DEV-1072)
-      const response = NextResponse.next(
-        requestHeaders ? { request: { headers: requestHeaders } } : undefined
-      )
+export interface SessionCookies {
+  accessToken: string
+  refreshToken: string
+  idToken?: string
+}
 
-      // Set new tokens in cookies
-      response.cookies.set(
-        'access_token',
-        refreshResult.accessToken,
-        getAccessTokenCookieConfig(refreshResult.accessToken)
-      )
+export type SessionRenewal =
+  | { action: 'none' }
+  | { action: 'redirect'; response: NextResponse }
+  | { action: 'dead'; response: NextResponse }
+  | { action: 'unavailable' }
 
-      if (refreshResult.newRefreshToken) {
-        response.cookies.set(
-          'refresh_token',
-          refreshResult.newRefreshToken,
-          getRefreshTokenCookieConfig(refreshResult.newRefreshToken)
-        )
+/**
+ * Substitui access, refresh e id token no header `Cookie` encaminhado ao
+ * handler. O `cookies()` da rota lê esse header, não o `Set-Cookie` da
+ * resposta.
+ */
+export function cookieHeaderWithSession(
+  current: string | null,
+  session: SessionCookies
+): string {
+  const kept: string[] = []
+  if (current) {
+    for (const part of current.split(';')) {
+      const trimmed = part.trim()
+      if (!trimmed) continue
+      const eq = trimmed.indexOf('=')
+      const name = eq === -1 ? trimmed : trimmed.slice(0, eq)
+      if (
+        name === 'access_token' ||
+        name === 'refresh_token' ||
+        name === 'id_token'
+      ) {
+        continue
       }
-
-      const idToken =
-        refreshResult.newIdToken ?? request.cookies.get('id_token')?.value
-      if (idToken) {
-        response.cookies.set(
-          'id_token',
-          idToken,
-          getIdTokenCookieConfig(refreshResult.newRefreshToken ?? refreshToken)
-        )
-      }
-
-      return response
+      kept.push(trimmed)
     }
   }
+  kept.push(`access_token=${session.accessToken}`)
+  kept.push(`refresh_token=${session.refreshToken}`)
+  if (session.idToken) kept.push(`id_token=${session.idToken}`)
+  return kept.join('; ')
+}
 
-  // Falha de renovação faz o logout SSO aqui mesmo: apaga a sessão e segue ao
-  // logout do Keycloak, que volta ao login (PREF-756; o 204 de
-  // /api/auth/logout deixava a tela em branco). Não redireciona ao
-  // /api/auth/sso-logout: numa navegação que começou em outra origem (link de
-  // e-mail), o redirecionamento chegaria lá cross-site e a checagem de origem
-  // das rotas de logout o recusaria (DEV-980).
-  return handleSsoLogout(request, 'login')
+export function writeSessionCookies(
+  response: NextResponse,
+  session: SessionCookies
+): void {
+  const config = getSessionCookieConfig(
+    session.accessToken,
+    session.refreshToken
+  )
+  response.cookies.set('access_token', session.accessToken, config)
+  response.cookies.set('refresh_token', session.refreshToken, config)
+  if (session.idToken) {
+    response.cookies.set('id_token', session.idToken, config)
+  }
+}
+
+/**
+ * Access vencido (ou a menos de 60 s), ou ausente com refresh ainda válido,
+ * vira um 307 para a mesma URL com os cookies novos. `next()` deixaria o
+ * render e o Heimdall no JWT velho.
+ *
+ * `dead` é sessão que o Keycloak recusou (ou refresh sem `exp` no futuro):
+ * logout SSO, como antes. Rede, timeout e 5xx não derrubam a sessão. Se o
+ * access ainda vale, a request segue. Se já venceu, `unavailable` (503) sem
+ * apagar cookie, para a próxima navegação tentar de novo.
+ */
+export async function evaluateSessionRenewal(
+  request: NextRequest
+): Promise<SessionRenewal> {
+  const path = request.nextUrl.pathname
+  if (RENEW_SKIP_PATHS.has(path)) return { action: 'none' }
+
+  const accessToken = request.cookies.get('access_token')?.value
+  const refreshToken = request.cookies.get('refresh_token')?.value
+
+  if (!accessToken && !refreshToken) return { action: 'none' }
+  if (accessToken && !accessNeedsRefresh(accessToken)) return { action: 'none' }
+  if (!refreshToken || !refreshStillValid(refreshToken)) {
+    return { action: 'dead', response: await handleSsoLogout(request, 'login') }
+  }
+
+  const refreshed = await refreshAccessToken(refreshToken)
+  if (!refreshed.success || !refreshed.accessToken) {
+    if (refreshed.failureKind === 'transient') {
+      if (accessStillUsable(accessToken)) return { action: 'none' }
+      return { action: 'unavailable' }
+    }
+    console.error('[AUTH_MIDDLEWARE] Token refresh rejected', {
+      path,
+      error: refreshed.error,
+    })
+    return { action: 'dead', response: await handleSsoLogout(request, 'login') }
+  }
+
+  const refreshToStore = refreshed.newRefreshToken ?? refreshToken
+  const idToken = refreshed.newIdToken ?? request.cookies.get('id_token')?.value
+  const session: SessionCookies = {
+    accessToken: refreshed.accessToken,
+    refreshToken: refreshToStore,
+    idToken,
+  }
+
+  // Token novo ainda dentro da folga: um 307 voltaria a renovar para sempre.
+  // Revoga o refresh que o Keycloak acabou de emitir e faz o logout SSO.
+  if (accessNeedsRefresh(refreshed.accessToken)) {
+    if (!isBrokerLogoutEnabled()) {
+      await logoutFromKeycloak(refreshToStore)
+    }
+    return { action: 'dead', response: await handleSsoLogout(request, 'login') }
+  }
+
+  const response = NextResponse.redirect(request.nextUrl.clone(), 307)
+  writeSessionCookies(response, session)
+  response.headers.set('Cache-Control', 'private, no-store')
+  return { action: 'redirect', response }
 }
 
 export async function handleUnauthorizedUser(

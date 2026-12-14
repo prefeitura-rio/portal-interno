@@ -1,283 +1,129 @@
-# Estratégia de Refresh Token Automático
+# Estratégia de refresh da sessão
 
-## Visão Geral
+O portal-interno renova o access token da Identidade Carioca (Keycloak) enquanto o refresh ainda é um JWT com `exp` no futuro. A sessão fica nos cookies httpOnly `access_token`, `refresh_token` e `id_token`. Não há next-auth.
 
-Este documento descreve a implementação de um sistema automático de refresh de tokens JWT para garantir que os usuários permaneçam autenticados durante o uso da aplicação, sem necessidade de re-login manual.
+O documento descreve o comportamento que o código precisa manter. A implementação está em `src/lib/token-refresh.ts`, `src/lib/auth-cookie-config.ts`, `src/lib/middleware-helpers.ts` (`evaluateSessionRenewal`) e `src/middleware.ts`.
 
-## Arquitetura do Sistema
+## Por que a vida do cookie é o maior `exp`
 
-### Configuração dos Tokens
+Produção ainda está na Identidade Carioca v1. Staging já está na v2. Os dois emitem access e refresh como JWT, com durações invertidas:
 
-- **Access Token**: Duração de **10 minutos**
-- **Refresh Token**: Duração de **30 minutos**
-- **Verificação**: A cada **1 minuto**
-- **Refresh Automático**: **2 minutos antes** da expiração do access token
+| | Access (`typ=Bearer`) | Refresh (`typ=Refresh`) |
+|---|---|---|
+| v1 (produção) | cerca de 6 horas | cerca de 30 minutos |
+| v2 (staging) | 5 minutos | cerca de 1 dia |
 
-### Fluxo de Funcionamento
+Os três cookies compartilham o mesmo `maxAge`: o maior tempo que ainda resta entre o access e o refresh que acabamos de gravar (`max(exp - now)`, só dos `exp` legíveis). Sem `exp` legível nos dois, o cookie vive 1 dia (`SESSION_COOKIE_MAX_AGE_FALLBACK`).
 
-```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   Access Token  │    │  Refresh Token   │    │   Monitoring    │
-│   (10 minutos)  │    │   (30 minutos)   │    │  (1 minuto)     │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-         │                       │                       │
-         │                       │                       │
-         ▼                       ▼                       ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                    TokenRefreshProvider                         │
-│              (Envolve toda aplicação privada)                   │
-└─────────────────────────────────────────────────────────────────┘
-                                │
-                                ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                    useTokenRefresh Hook                         │
-│  • Verifica token a cada 1 minuto                               │
-│  • Refresh 2 minutos antes da expiração                         │
-│  • Fallback para logout em caso de falha                        │
-└─────────────────────────────────────────────────────────────────┘
-```
+Na v2 o refresh é o maior. O access vencido continua no jar, e o middleware distingue uma sessão para renovar de uma visita anônima. Na v1 o access é o maior. A sessão dura cerca de 6 horas. O refresh de 30 minutos não apaga os cookies no meio desse intervalo.
 
-## Componentes da Implementação
+O login (`GET /api/auth/callback/keycloak`) grava os três cookies com essa mesma conta, via `getSessionCookieConfig(access, refresh)`.
 
-### 1. Hook `useTokenRefresh`
+Flags, em todo ponto que grava sessão (callback, refresh, middleware): `httpOnly`, `secure: true` (sempre, inclusive fora de `NODE_ENV=production`), `sameSite: 'lax'`, `path: '/'`. O `id_token` só serve de `id_token_hint` no logout. A v2 só o devolve quando o login pediu `scope=openid`. Quando a renovação não traz um id token novo, o cookie anterior é regravado com a vida nova da sessão.
 
-**Localização**: `src/hooks/use-token-refresh.ts`
+## Quando o access precisa de renovação
 
-**Responsabilidades**:
+`accessNeedsRefresh` é verdadeiro quando o access está ausente, ilegível, vencido, ou a **60 segundos** ou menos do `exp` (`ACCESS_REFRESH_LEEWAY_SECONDS`). 60 segundos cobrem o relógio e a request que ainda vai usar o token. Na v1 o access dura horas, então a folga não antecipa a renovação.
 
-- Monitoramento automático do status do token
-- Verificação de expiração
-- Execução do refresh automático
-- Gerenciamento do ciclo de vida do monitoramento
+Enquanto o access está fora dessa folga, a validade do refresh não entra na decisão. Um refresh opaco ou já vencido mantém a sessão se o access ainda vale. Isso importa na v1: depois de 30 minutos o refresh vence e o access segue por horas. Consultar o refresh nesse intervalo derrubaria a sessão.
 
-**Configurações**:
+`refreshStillValid` exige um JWT com `exp` estritamente no futuro. Os dois realms emitem refresh JWT. Sem `exp` no futuro não há o que renovar.
 
-```typescript
-{
-  checkInterval: 1,        // Verificar a cada 1 minuto
-  refreshBeforeExpiry: 2   // Refresh 2 minutos antes da expiração
-}
-```
+`accessStillUsable` é mais frouxo que a folga: o `exp` ainda está no futuro, mesmo dentro dos 60 segundos. Serve só para a falha transitória abaixo. Um access ilegível não é utilizável.
 
-### 2. Provider `TokenRefreshProvider`
+## Decisão
 
-**Localização**: `src/components/providers/token-refresh-provider.tsx`
+`evaluateSessionRenewal` roda em toda página, antes do RBAC. `/unauthorized` e `/login-error` são puladas, para um redirect de erro não renovar e voltar a redirecionar.
 
-**Responsabilidades**:
+| Access | Refresh | Página | API autenticada | `POST /api/auth/refresh` |
+|---|---|---|---|---|
+| Fora da folga (mais de 60 s) | qualquer um | segue, sem chamar o Keycloak | segue, sem chamar o Keycloak | `200 { success: true, refreshed: false }`, sem chamar o Keycloak |
+| Precisa renovar | JWT com `exp` no futuro, Keycloak ok | **307** para a mesma URL, cookies novos | `next()` com `Set-Cookie` e o header `Cookie` reescrito | `200 { success: true, refreshed: true }` e `Set-Cookie` |
+| Ausente | JWT com `exp` no futuro, Keycloak ok | **307** para a mesma URL. Página protegida não vai ao login | igual à linha de cima | igual à linha de cima |
+| Precisa renovar, e o access ainda está dentro do `exp` | Keycloak em rede, timeout ou 5xx | segue com o access antigo | segue com o access antigo | `503`, cookies intactos |
+| Ausente ou já vencido | Keycloak em rede, timeout ou 5xx | **503** sem corpo, cookies intactos | **503** JSON, cookies intactos | `503`, cookies intactos |
+| Precisa renovar | ausente, opaco, vencido, ou Keycloak 400/401 | logout SSO | `401` JSON, cookies intactos. A próxima navegação de página faz o logout SSO | `401`. O timer navega ao logout SSO |
+| Nenhum dos dois | — | anônimo: página pública segue, protegida vai ao login | `401` | `401` |
 
-- Inicialização do monitoramento ao montar o componente
-- Cleanup ao desmontar
-- Envolvimento de toda a aplicação privada
+Rotas de API públicas (`/api/auth/refresh`, `/api/auth/token-status`, callback, login, logout, `/api/health`) não passam por essa decisão. O refresh público é o próprio `POST`.
 
-### 3. API Endpoints
+## Página: 307, não `next()`
 
-#### `/api/auth/token-status` (GET)
+Renovação bem-sucedida responde `307` para a mesma URL (`request.nextUrl.clone()`), com `Cache-Control: private, no-store` e os três cookies. A request seguinte renderiza e chama o Heimdall com o access novo.
 
-**Localização**: `src/app/api/auth/token-status/route.ts`
+`NextResponse.next()` deixaria o Server Component e o `GET /users/me` no JWT velho: o `Set-Cookie` só vale para o browser, e `cookies()` na mesma request ainda lê o header que chegou.
 
-**Função**: Verifica o status atual dos tokens. Devolve só metadados: os valores dos cookies HttpOnly `access_token` e `refresh_token` nunca vão para o browser.
-**Retorno** (`401` quando não há `access_token`):
+O middleware externo grava a CSP no 307. O nonce novo sai na request seguinte, porque o 307 não segue para a renderização.
 
-```json
-{
-  "authenticated": boolean,
-  "isExpired": boolean,
-  "hasRefreshToken": boolean,
-  "expiresAt": number | null, // expiração do access token em epoch ms
-  "message": string
-}
-```
+Se o access que o Keycloak devolveu ainda cai na folga de 60 segundos, o 307 renovaria de novo para sempre. Nesse caso a sessão é encerrada (logout SSO). Com o broker de logout desligado, o refresh recém-emitido é revogado antes, para não deixar uma sessão órfã no Keycloak. Com `NEXT_PUBLIC_IDENTIDADE_CARIOCA_BROKER_LOGOUT=true`, essa revogação no servidor não acontece: a sessão do Keycloak precisa chegar viva ao logout no navegador, que passa pelo Gov.br.
 
-#### `/api/auth/refresh` (POST)
+## API: o handler precisa ver o access novo
 
-**Localização**: `src/app/api/auth/refresh/route.ts`
+`cookies()` na route lê o header `Cookie` da request, não o `Set-Cookie` da resposta. Depois de renovar, o middleware copia todos os headers originais, troca access, refresh e id token nesse `Cookie` (os outros cookies, como o `state` do OAuth, ficam) e segue com `NextResponse.next({ request: { headers } })`. O browser recebe o `Set-Cookie` na mesma resposta.
 
-**Função**: Executa o refresh dos tokens
-**Retorno**:
+O RBAC dessa request usa a string do access novo, não o cookie velho. O cache do Heimdall é chaveado por esse access.
 
-```json
-{
-  "success": boolean,
-  "message": string
-}
-```
+Se a renovação rotacionou o refresh e o RBAC responde 403, o 403 ainda leva os cookies novos. Sem isso o browser ficaria com o refresh que o Keycloak já invalidou, e a navegação seguinte cairia no logout SSO.
 
-### 4. Função de Refresh
+Falha transitória com access já vencido: `503` e `{ "error": "Token refresh unavailable" }`, `Cache-Control: private, no-store`, sem `Set-Cookie`. A próxima chamada tenta de novo.
 
-**Localização**: `src/lib/token-refresh.ts`
+## Timer de quem fica na tela
 
-**Responsabilidades**:
+`TokenRefreshProvider` envolve o layout privado (`src/app/(private)/layout.tsx`). O hook `useTokenRefresh` faz `POST /api/auth/refresh` a cada 60 segundos e quando a aba volta a `visible`. Não dispara no mount: a navegação que abriu a página já passou pelo middleware.
 
-- Comunicação com o servidor de autenticação
-- Processamento da resposta
-- Retorno estruturado dos novos tokens
+O POST é quem decide. Com access fora da folga ele responde `refreshed: false` e não rotaciona o refresh. 401 (refresh morto e access já na folga ou ausente) faz `window.location.assign('/api/auth/sso-logout')` e para o timer. 503 e falha de rede não deslogam; a verificação seguinte tenta de novo. Há um guard para não empilhar dois POSTs.
 
-## Timeline de Funcionamento
+`GET /api/auth/token-status` continua público e devolve só metadados (`expiresAt`, `isExpired`, `hasRefreshToken`). Os JWTs não saem no JSON. `decideTokenRefreshAction` espelha a mesma folga de 60 segundos para quem ler esses metadados. O timer não depende dele.
 
-### Cenário Normal (Usuário Ativo)
+## Chamada ao Keycloak
 
 ```
-T+0min:  Token criado (válido por 10min)
-T+1min:  ✅ Verificação: Token válido por 9min
-T+2min:  ✅ Verificação: Token válido por 8min
-T+3min:  ✅ Verificação: Token válido por 7min
-T+4min:  ✅ Verificação: Token válido por 6min
-T+5min:  ✅ Verificação: Token válido por 5min
-T+6min:  ✅ Verificação: Token válido por 4min
-T+7min:  ✅ Verificação: Token válido por 3min
-T+8min:  🚨 Verificação: Token expira em 2min → REFRESH
-T+8min:  ✅ Refresh realizado → Novo token (10min)
-T+9min:  ✅ Verificação: Token válido por 9min
-T+10min: ✅ Verificação: Token válido por 8min
-...
+POST ${NEXT_PUBLIC_IDENTIDADE_CARIOCA_BASE_URL}/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=refresh_token
+refresh_token=${refresh guardado}
+client_id=${NEXT_PUBLIC_IDENTIDADE_CARIOCA_CLIENT_ID}
+client_secret=${IDENTIDADE_CARIOCA_CLIENT_SECRET}
 ```
 
-### Cenário de Falha
+Timeout de 5 segundos (`AbortSignal.timeout`). `cache: 'no-store'`. O corpo passa por `readKeycloakTokenResponse`: HTML com status 200, JSON sem `access_token` ou corpo ilegível é falha transitória, com log `[TOKEN_REFRESH] Refresh failed:` (status, content-type, prévia mascarada). 400 e 401 são sessão inválida (`invalid_grant` e equivalentes). Outros status HTTP são transitórios.
 
-```
-T+8min:  🚨 Token expira em 2min → REFRESH
-T+8min:  ❌ Refresh falhou (refresh_token expirado)
-T+8min:  🔄 Redirecionamento para logout/login
-```
+Base URL, client id ou client secret ausentes também são falha transitória, sem `fetch` e sem logout. Ambiente mal configurado não apaga a sessão.
 
-## Integração no Layout
+Uma renovação em voo por valor de refresh, neste processo. Página e API, ou o timer e uma navegação, com o mesmo refresh, compartilham a mesma chamada e não rotacionam o token duas vezes.
 
-### Layout Privado
+A v2 devolve um refresh novo a cada sucesso (rotação) e o `exp` dele anda para a frente. Gravamos esse refresh. Se a resposta não trouxer refresh, regravamos o que enviamos. O `id_token` novo substitui o cookie; se não vier, o anterior permanece.
 
-**Localização**: `src/app/(private)/layout.tsx`
+## Logout quando a sessão morre
 
-```tsx
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return (
-    <TokenRefreshProvider>
-      <div>
-        <SessionExpiredHandler />
-        {children}
-      </div>
-    </TokenRefreshProvider>
-  )
-}
-```
+Sessão morta na página chama `handleSsoLogout(request, 'login')`: revoga o refresh no Keycloak (exceto no logout pelo broker), apaga os cookies e responde **303** para o logout do Keycloak, com `id_token_hint` quando o id token é do emissor configurado, e `post_logout_redirect_uri` no login do admin. O destino vem do ambiente. A query string da request é ignorada.
 
-**Por que no layout privado?**
+Prefetch e prerender recebem **503** sem `Set-Cookie`. Um 2xx seria cacheado pelo Chrome e a navegação real não passaria de novo pelo logout.
 
-- Garante que o monitoramento só seja ativo em páginas que requerem autenticação
-- Evita verificações desnecessárias em páginas públicas
-- Integração perfeita com os handlers de sessão existentes
+O timer, no 401, navega para `GET /api/auth/sso-logout`, que faz o mesmo logout. Não chama `GET /api/auth/logout` (esse só apaga a sessão local e responde 204).
 
-## Logs de Produção
+## O que o código preserva
 
-### Logs Mantidos (Essenciais)
+- O `maxAge` dos três cookies é o maior tempo restante entre o access e o refresh gravados agora.
+- Com o access fora da folga de 60 segundos, a validade do refresh fica de fora da decisão. Vale para o middleware e para o `POST /api/auth/refresh`.
+- Página renovada com sucesso responde 307 para a mesma URL. API renovada com sucesso reescreve o header `Cookie` encaminhado ao handler.
+- Rede, timeout, 5xx e corpo ilegível mantêm os cookies. Access ainda dentro do `exp` segue na request. Access já vencido vira 503.
+- 400 e 401 do Keycloak, ou refresh sem `exp` no futuro quando o access já precisa renovar, encerram a sessão pelo logout SSO na página.
+- O timer não chama o Keycloak enquanto o access tem mais de 60 segundos, para não rotacionar o refresh à toa.
 
-```typescript
-// Início do monitoramento
-console.log('🚀 Starting automatic token monitoring')
+## Onde está no código
 
-// Refresh bem-sucedido
-console.log('✅ Access token refreshed successfully')
+| Peça | Arquivo |
+|---|---|
+| Folga, validade, `maxAge`, single-flight, chamada ao Keycloak | `src/lib/token-refresh.ts` |
+| Flags e `maxAge` compartilhado | `src/lib/auth-cookie-config.ts` |
+| 307 da página, Cookie encaminhado, logout em sessão morta | `src/lib/middleware-helpers.ts` |
+| Ordem: renovar, depois RBAC e CSP | `src/middleware.ts` |
+| POST do timer | `src/app/api/auth/refresh/route.ts` |
+| Timer (60 s e `visibilitychange`) | `src/hooks/use-token-refresh.ts`, `src/components/providers/token-refresh-provider.tsx` |
+| Cookies no login | `src/app/api/auth/callback/keycloak/route.ts` |
+| Logout SSO | `src/lib/sso-logout.ts` |
+| Metadados públicos do token | `src/app/api/auth/token-status/route.ts`, `src/lib/token-status.ts` |
 
-// Falhas críticas
-console.log('❌ Refresh failed, redirecting to login...')
-console.log('❌ No refresh token available, redirecting to login...')
-
-// Parada do monitoramento
-console.log('🛑 Stopping automatic token monitoring')
-```
-
-### Segurança
-
-### Cookies
-
-- **HttpOnly**: Previne acesso via JavaScript
-- **Secure**: Apenas HTTPS em produção
-- **SameSite**: Proteção CSRF
-- **Path**: Limitado ao domínio da aplicação
-
-### Fallbacks de Segurança
-
-1. **Token Expirado**: Redirecionamento automático para logout
-2. **Refresh Falhou**: Logout imediato
-3. **Sem Refresh Token**: Redirecionamento para login
-4. **Erro de Rede**: Parada do monitoramento
-
-## Vantagens da Implementação
-
-### Para o Usuário
-
-- ✅ **Experiência contínua**: Nunca é deslogado durante o uso ativo
-- ✅ **Transparente**: O refresh acontece em background
-- ✅ **Seguro**: Logout automático em caso de problemas
-
-### Para o Sistema
-
-- ✅ **Eficiente**: Verificação otimizada (1 minuto)
-- ✅ **Robusto**: Múltiplos fallbacks de segurança
-- ✅ **Escalável**: Monitoramento por usuário ativo
-- ✅ **Manutenível**: Código limpo e bem documentado
-
-## Monitoramento e Debug
-
-### Em Desenvolvimento
-
-Para debug adicional, você pode adicionar temporariamente:
-
-```typescript
-// No useTokenRefresh hook
-console.log('⏰ Token status:', {
-  expiresAt: new Date(tokenData.expiresAt).toISOString(),
-  minutesUntilExpiry,
-  needsRefresh: minutesUntilExpiry <= refreshBeforeExpiry
-})
-```
-
-### Em Produção
-
-Os logs essenciais permitem:
-
-- Monitoramento de falhas de refresh
-- Identificação de problemas de conectividade
-- Acompanhamento do comportamento dos usuários
-
-## Configuração para Diferentes Cenários
-
-### Tokens Mais Longos (1 hora)
-
-```typescript
-useTokenRefresh({
-  checkInterval: 5,        // Verificar a cada 5 minutos
-  refreshBeforeExpiry: 10  // Refresh 10 minutos antes
-})
-```
-
-### Tokens Mais Curtos (5 minutos)
-
-```typescript
-useTokenRefresh({
-  checkInterval: 0.5,      // Verificar a cada 30 segundos
-  refreshBeforeExpiry: 1   // Refresh 1 minuto antes
-})
-```
-
-## Troubleshooting
-
-### Problemas Comuns
-
-1. **Refresh Falha Constantemente**
-
-   - Verificar se o refresh_token não expirou (30 min)
-   - Verificar conectividade com servidor de auth
-   - Verificar configurações de CORS
-2. **Usuário é Deslogado Inesperadamente**
-
-   - Verificar se o refresh_token está sendo enviado
-   - Verificar se os cookies estão sendo definidos corretamente
-   - Verificar se o monitoramento está ativo
-3. **Logs Não Aparecem**
-
-   - Verificar se está no ambiente correto
-   - Verificar se o provider está sendo montado
-   - Verificar se há erros de JavaScript no console
-
-## Conclusão
-
-Esta implementação garante uma experiência de usuário fluida e segura, mantendo a autenticação ativa durante toda a sessão de uso, com fallbacks robustos para garantir a segurança da aplicação.
+Testes que travam esse contrato: `src/lib/__tests__/session-refresh.test.ts` (v1 de 6 h contra refresh de 30 min, v2 de 1 dia contra access de 5 min, 307, 503, Cookie encaminhado, POST que não desloga com access ainda válido), `sso-logout.test.ts`, `csp-middleware.test.ts`, `token-status-no-tokens.test.ts`, `keycloak-token-callback.test.ts`.
