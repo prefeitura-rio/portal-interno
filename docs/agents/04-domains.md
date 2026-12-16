@@ -46,8 +46,8 @@ Regras para flag nova:
 
 Consulta **somente leitura** de cadastro de equipamentos (micromobilidade) para agentes da SEOP, usada no celular (projetar a 360 px, alvos de toque de 44 px).
 
-- **Busca exata:** CPF completo e válido, ou nº de série completo (4 a 40 caracteres: letras, dígitos e hífen). Sem busca parcial e sem debounce: dispara no botão ou no Enter. A busca confirmada vive na URL (`?modo=&cpf=&serie=&vinculo=`).
-- **Tipos e regras puras:** `src/types/cadmicro.ts` (tipos estritos e conversores do retorno do Orval, cujos campos são todos opcionais), `src/lib/cadmicro-params.ts` (CPF, série, vínculo), `src/lib/cadmicro-files.ts` (validação das URLs do GCS), `src/lib/cadmicro-format.ts` (textos).
+- **Busca exata:** CPF completo e válido, ou nº de série completo (4 a 40 caracteres: letras, dígitos e hífen). Sem busca parcial e sem debounce: dispara no botão ou no Enter. A busca confirmada vive na URL (`?modo=&cpf=&serie=`).
+- **Tipos e regras puras:** `src/types/cadmicro.ts` (tipos estritos e conversores do retorno do Orval, cujos campos são todos opcionais), `src/lib/cadmicro-params.ts` (CPF, série, modo), `src/lib/cadmicro-files.ts` (validação das URLs do GCS), `src/lib/cadmicro-format.ts` (textos).
 - **Arquivos:** o RMI devolve a URL estável do objeto; o BFF só assina (V4, `read`, 15 min, `src/lib/cadmicro-gcs.ts`) a URL que passa em `parseCadmicroFileUrl` (host `storage.googleapis.com`, bucket `GCS_BUCKET_NAME`, `mobilidade/<cpf do dono>/<serial|vehicle|invoice>/<uuid>.<png|jpg|pdf>`). A URL crua nunca vai ao navegador; sem credenciais do GCS os arquivos aparecem como indisponíveis.
 - **Logs:** nunca CPF, nº de série, URL ou corpo de resposta; mensagem fixa e, no máximo, status ou nome do erro (`src/app/api/cadmicro/__tests__/route-logs.test.ts`). Respostas com `Cache-Control: no-store`.
 - **Alerta de nº de série duplicado:** é um indício a conferir (revenda sem baixa, erro de digitação ou possível furto), nunca prova.

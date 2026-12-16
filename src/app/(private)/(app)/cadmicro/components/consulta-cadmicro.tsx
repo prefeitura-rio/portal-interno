@@ -8,7 +8,6 @@ import { cadmicroKeys } from '@/hooks/use-cadmicro'
 import {
   CADMICRO_MODOS,
   CADMICRO_SERIAL_MAX_LENGTH,
-  CADMICRO_VINCULOS,
   type CadmicroModo,
   parseCpf,
   parseModo,
@@ -20,7 +19,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs'
 import { useEffect, useState } from 'react'
-import { FiltroVinculo } from './filtro-vinculo'
 import { ResultadoPessoa } from './resultado-pessoa'
 import { ResultadoSerie } from './resultado-serie'
 
@@ -30,7 +28,7 @@ const TEXTO_INICIAL =
 /**
  * Busca do CadMicro: por CPF completo e válido, ou por nº de série completo.
  * Sem busca parcial e sem debounce: só dispara no botão "Pesquisar" ou no
- * Enter. A busca confirmada vive na URL (`?modo=&cpf=&serie=&vinculo=`), para o
+ * Enter. A busca confirmada vive na URL (`?modo=&cpf=&serie=`), para o
  * voltar do detalhe não perdê-la. A atualização da URL é rasa (sem ida ao
  * servidor): o CPF digitado não passa por nenhum log de requisição de página.
  */
@@ -40,7 +38,6 @@ export function ConsultaCadmicro() {
     modo: parseAsStringLiteral(CADMICRO_MODOS).withDefault('cpf'),
     cpf: parseAsString.withDefault(''),
     serie: parseAsString.withDefault(''),
-    vinculo: parseAsStringLiteral(CADMICRO_VINCULOS).withDefault('todos'),
   })
 
   const cpfConfirmado = parseCpf(params.cpf)
@@ -155,18 +152,10 @@ export function ConsultaCadmicro() {
                 </p>
               )}
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="submit" className="h-11 w-full sm:w-auto">
-                <Search className="size-4" aria-hidden />
-                Pesquisar
-              </Button>
-              <FiltroVinculo
-                value={params.vinculo}
-                onChange={vinculo =>
-                  void setParams({ vinculo }, { history: 'replace' })
-                }
-              />
-            </div>
+            <Button type="submit" className="h-11 w-full sm:w-auto">
+              <Search className="size-4" aria-hidden />
+              Pesquisar
+            </Button>
           </form>
         </TabsContent>
 
@@ -218,15 +207,7 @@ export function ConsultaCadmicro() {
 
   function resultado(modo: CadmicroModo) {
     if (modo === 'cpf' && cpfConfirmado) {
-      return (
-        <ResultadoPessoa
-          cpf={cpfConfirmado}
-          vinculo={params.vinculo}
-          onLimparFiltro={() =>
-            void setParams({ vinculo: 'todos' }, { history: 'replace' })
-          }
-        />
-      )
+      return <ResultadoPessoa cpf={cpfConfirmado} />
     }
     if (modo === 'serie' && serieConfirmada) {
       return <ResultadoSerie serie={serieConfirmada} />

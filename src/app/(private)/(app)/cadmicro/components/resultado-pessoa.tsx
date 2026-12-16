@@ -21,11 +21,6 @@ import {
   nomeDoContato,
   resumoDoEquipamento,
 } from '@/lib/cadmicro-format'
-import {
-  CADMICRO_VINCULO_LABELS,
-  type CadmicroVinculo,
-  filterByVinculo,
-} from '@/lib/cadmicro-params'
 import { formatCPF } from '@/lib/cpf-validator'
 import type { CadmicroVeiculo } from '@/types/cadmicro'
 import Link from 'next/link'
@@ -33,20 +28,14 @@ import { ConsultaSkeleton, ErroDaConsulta, SemResultado } from './estados'
 
 interface ResultadoPessoaProps {
   cpf: string
-  vinculo: CadmicroVinculo
-  onLimparFiltro: () => void
 }
 
 /**
  * Resultado da busca por CPF: 0 ou 1 pessoa. No celular, um card; a partir de
- * `md`, a mesma informação numa tabela. O filtro de vínculo restringe os
- * equipamentos mostrados aqui; o detalhe mostra todos.
+ * `md`, a mesma informação numa tabela. Cada equipamento mostra o vínculo
+ * (proprietário ou condutor).
  */
-export function ResultadoPessoa({
-  cpf,
-  vinculo,
-  onLimparFiltro,
-}: ResultadoPessoaProps) {
+export function ResultadoPessoa({ cpf }: ResultadoPessoaProps) {
   const { data, isLoading, error, refetch, isFetching } = useCadmicroPessoa(cpf)
 
   if (isLoading) return <ConsultaSkeleton />
@@ -75,7 +64,7 @@ export function ResultadoPessoa({
 
   if (!data) return null
 
-  const vehicles = filterByVinculo(data.vehicles, vinculo)
+  const vehicles = data.vehicles
 
   if (vehicles.length === 0) {
     return (
@@ -83,21 +72,7 @@ export function ResultadoPessoa({
         <p className="text-sm text-muted-foreground">
           {contagemDeResultados(0)}
         </p>
-        <SemResultado>
-          {vinculo === 'todos'
-            ? 'Pessoa sem equipamentos cadastrados.'
-            : `Nenhum equipamento com o vínculo "${CADMICRO_VINCULO_LABELS[vinculo]}" para este CPF.`}
-        </SemResultado>
-        {vinculo !== 'todos' && (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full sm:w-auto"
-            onClick={onLimparFiltro}
-          >
-            Limpar filtro
-          </Button>
-        )}
+        <SemResultado>Pessoa sem equipamentos cadastrados.</SemResultado>
       </div>
     )
   }

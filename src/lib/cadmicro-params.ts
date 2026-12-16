@@ -20,18 +20,6 @@ const CPF_INPUT_PATTERN = /^\s*[\d.-]+\s*$/
 export const CADMICRO_MODOS = ['cpf', 'serie'] as const
 export type CadmicroModo = (typeof CADMICRO_MODOS)[number]
 
-/** Filtro de vínculo (aplicado no portal sobre os equipamentos da pessoa). */
-export const CADMICRO_VINCULOS = ['todos', 'proprietario', 'condutor'] as const
-export type CadmicroVinculo = (typeof CADMICRO_VINCULOS)[number]
-
-export const CADMICRO_VINCULO_LABELS: Readonly<
-  Record<CadmicroVinculo, string>
-> = {
-  todos: 'Todos',
-  proprietario: 'Proprietário',
-  condutor: 'Condutor',
-}
-
 /**
  * CPF completo e válido (dígitos verificadores), com ou sem máscara. Devolve só
  * os 11 dígitos, ou `null` se o valor não for um CPF válido.
@@ -76,29 +64,10 @@ export function sanitizeSerialInput(value: string): string {
     .slice(0, CADMICRO_SERIAL_MAX_LENGTH)
 }
 
-export function parseVinculo(value: unknown): CadmicroVinculo {
-  return (CADMICRO_VINCULOS as readonly unknown[]).includes(value)
-    ? (value as CadmicroVinculo)
-    : 'todos'
-}
-
 export function parseModo(value: unknown): CadmicroModo {
   return (CADMICRO_MODOS as readonly unknown[]).includes(value)
     ? (value as CadmicroModo)
     : 'cpf'
-}
-
-/**
- * Restringe os equipamentos ao vínculo escolhido. `role` é o da API:
- * `owner` (proprietário) ou `conductor` (condutor aceito).
- */
-export function filterByVinculo<T extends { role: 'owner' | 'conductor' }>(
-  vehicles: readonly T[],
-  vinculo: CadmicroVinculo
-): T[] {
-  if (vinculo === 'todos') return [...vehicles]
-  const role = vinculo === 'proprietario' ? 'owner' : 'conductor'
-  return vehicles.filter(vehicle => vehicle.role === role)
 }
 
 /**

@@ -22,12 +22,8 @@ const {
   parseSerialNumber,
   normalizeSerialNumber,
   sanitizeSerialInput,
-  parseVinculo,
   parseModo,
-  filterByVinculo,
   shouldRetryCadmicroQuery,
-  CADMICRO_VINCULOS,
-  CADMICRO_VINCULO_LABELS,
 } = await import('../cadmicro-params.ts')
 
 // CPFs sintéticos (dígitos verificadores válidos, sem titular real)
@@ -154,64 +150,13 @@ describe('sanitizeSerialInput', () => {
   })
 })
 
-describe('parseVinculo e parseModo', () => {
-  test('vínculos válidos', () => {
-    for (const value of CADMICRO_VINCULOS) {
-      assert.equal(parseVinculo(value), value)
-      assert.ok(CADMICRO_VINCULO_LABELS[value])
-    }
-  })
-
-  test('vínculo inválido ou ausente volta para "todos"', () => {
-    for (const value of [undefined, null, '', 'owner', 'TODOS', 'x', 1]) {
-      assert.equal(parseVinculo(value), 'todos', String(value))
-    }
-  })
-
+describe('parseModo', () => {
   test('modo inválido ou ausente volta para "cpf"', () => {
     assert.equal(parseModo('serie'), 'serie')
     assert.equal(parseModo('cpf'), 'cpf')
     for (const value of [undefined, null, '', 'nome', 'SERIE', 1]) {
       assert.equal(parseModo(value), 'cpf', String(value))
     }
-  })
-
-  test('rótulos dos vínculos', () => {
-    assert.deepEqual(CADMICRO_VINCULO_LABELS, {
-      todos: 'Todos',
-      proprietario: 'Proprietário',
-      condutor: 'Condutor',
-    })
-  })
-})
-
-describe('filterByVinculo', () => {
-  const vehicles = [
-    { id: 'a', role: 'owner' as const },
-    { id: 'b', role: 'conductor' as const },
-    { id: 'c', role: 'owner' as const },
-  ]
-
-  test('todos mantém tudo, sem alterar a lista original', () => {
-    const result = filterByVinculo(vehicles, 'todos')
-    assert.deepEqual(result, vehicles)
-    assert.notEqual(result, vehicles)
-  })
-
-  test('proprietário e condutor restringem os equipamentos', () => {
-    assert.deepEqual(
-      filterByVinculo(vehicles, 'proprietario').map(v => v.id),
-      ['a', 'c']
-    )
-    assert.deepEqual(
-      filterByVinculo(vehicles, 'condutor').map(v => v.id),
-      ['b']
-    )
-  })
-
-  test('sem equipamento do vínculo, lista vazia', () => {
-    assert.deepEqual(filterByVinculo([vehicles[0]], 'condutor'), [])
-    assert.deepEqual(filterByVinculo([], 'proprietario'), [])
   })
 })
 

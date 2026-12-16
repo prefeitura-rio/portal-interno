@@ -22,7 +22,7 @@ Módulo de consulta de cadastro de equipamentos (micromobilidade) para o agente 
 | Busca por pessoa | Só por **CPF completo e válido** (11 dígitos com dígitos verificadores). Sem busca parcial e sem debounce: dispara no botão "Pesquisar" ou Enter. Isso evita varrer a base por trechos de CPF (LGPD) e deixa a consulta um acesso exato por índice. O resultado é 0 ou 1 pessoa. |
 | Busca por equipamento | Por **número de série completo** (4 a 40 caracteres: letras, números e hífen), normalizado no servidor (`ab-123` = `AB123`). |
 | Alerta de série duplicada | Só para a SEOP. O superapp **não** bloqueia nem avisa o cidadão que cadastra um número já existente. É um indício a conferir (revenda sem baixa, erro de digitação ou possível furto), nunca uma prova. |
-| Filtro de vínculo | Todos, Proprietário, Condutor. Aplicado no portal sobre os equipamentos da pessoa. |
+| Filtro de vínculo | **Removido** (decisão posterior ao plano): o resultado por CPF é 0 ou 1 pessoa e cada equipamento já mostra o vínculo (proprietário ou condutor). |
 | Quem aparece | Dono de veículo não excluído, ou condutor com vínculo `accepted`. Convites `pending`, `rejected` e `revoked` e veículos excluídos ficam de fora (os excluídos só aparecem no histórico da busca por série). |
 | Condutores no detalhe | Só os `accepted`. |
 | Nota fiscal | **Não existe número da nota fiscal.** Só a imagem, quando houver. Sem imagem, a tela mostra "Sem nota fiscal". |
@@ -176,6 +176,7 @@ Middleware, normalização, serviço, handlers, auditoria, rotas no `main.go`, S
 Responsáveis: quem administra Heimdall, Cerbos/gateway, Infisical e IAM do GCP.
 
 1. **Heimdall:** criar os papéis `cadmicro:admin` e `cadmicro:editor`, os grupos correspondentes e cadastrar os agentes da SEOP (dá para fazer pela UI `/heimdall` deste portal).
+   - **Associar ações aos papéis.** Um papel sem nenhuma ação faz o gateway negar até o `GET /users/me` (`403 denied by ext_authz: policy_denied`): o portal não obtém os papéis e o login cai em `/unauthorized`, mesmo com usuário, grupo e papel corretos. Todos os outros papéis têm ao menos `user:read` (conferido em staging). Dê pelo menos `user:read` a `cadmicro:admin` e `cadmicro:editor`, e depois as ações das rotas de fiscalização (item 2).
 2. **Gateway (Cerbos/Heimdall):** registrar as ações e os mapeamentos para `GET /rmi/v1/mobilidade/inspection/people/{cpf}` e `GET /rmi/v1/mobilidade/inspection/vehicles`, em staging e depois em produção. Confirmar como o gateway trata rota sem ação registrada e garantir que as rotas novas **não** fiquem públicas.
 3. **GCS:** staging usa o bucket `rj-superapp-staging-prefrio`; produção usa `rj-superapp-prefrio` (mesmo bucket do superapp, com service accounts diferentes). A service account do portal hoje só faz upload com `public-read`: **confirmar que ela tem `storage.objects.get`** nos objetos de `mobilidade/` (de preferência só nesse prefixo, com IAM Condition). Validar em staging assinando um objeto real.
 4. **Infisical:**
@@ -245,10 +246,10 @@ Referência de estrutura: `gorio/banco-curriculos`. Projetar para 360 px de larg
 2. **Busca (`page.tsx`)**
    - `ContentLayout`, breadcrumb "CadMicro › Consulta de cadastro de equipamento", título "CadMicro - consulta de cadastro" e a descrição da seção 1.
    - Abas (`Tabs`) "CPF" e "Nº de série".
-   - Modo CPF: input com `formatCPF`, `inputMode="numeric"` e `autoComplete="off"`; validação de dígitos verificadores no cliente (`validateCPF`), com erro no próprio campo e sem chamar a API. Botão "Filtro" abre o painel "Vínculo com equipamento" (Todos, Proprietário, Condutor).
+   - Modo CPF: input com `formatCPF`, `inputMode="numeric"` e `autoComplete="off"`; validação de dígitos verificadores no cliente (`validateCPF`), com erro no próprio campo e sem chamar a API.
    - Modo série: `autoCapitalize="characters"`, `autoCorrect="off"` e `spellCheck={false}`; só letras, números e hífen.
    - Os dois campos com altura de 44 px ou mais, `enterKeyHint="search"` e botão "Pesquisar" na largura toda no celular. Sem debounce.
-   - O estado vai na URL (`?modo=`, `?cpf=`, `?serie=`, `?vinculo=`), para voltar do detalhe sem perder a busca.
+   - O estado vai na URL (`?modo=`, `?cpf=`, `?serie=`), para voltar do detalhe sem perder a busca.
 3. **Resultado por CPF:** card da pessoa (nome, CPF, equipamentos como "Marca Modelo · série (proprietário|condutor)") com o botão "Ver mais". A partir de `md`, a mesma informação numa `DataTable` (Nome, CPF, Equipamentos, Ações). Estados: inicial, carregando (skeleton), vazio, erro e "N resultado(s)." (0 ou 1).
 4. **Resultado por série:**
    - Banner de alerta no topo (componente shadcn `alert`, a adicionar), colorido por nível, com o texto da seção 3.1; aviso extra para `low_confidence`.
@@ -286,7 +287,7 @@ Os testes rodam com `node --experimental-strip-types --test`, e o script `test` 
 - `src/lib/__tests__/feature-flags.test.ts` e o teste de middleware das flags: `isCadmicroEnabled` e 404 em `/cadmicro` e `/cadmicro/{cpf}` com a flag desligada, sem afetar `/cadmicroX`.
 - Novo teste da validação de URL GCS (`src/lib/cadmicro-files.ts`): aceita o formato esperado; rejeita outro host, outro bucket, caminho fora de `mobilidade/`, CPF diferente do dono, extensão inválida e `..`.
 - Novo teste de higiene de log dos handlers do BFF (modelo: `src/app/api/empregabilidade/candidaturas/__tests__/route-logs.test.ts`).
-- Novo teste dos parâmetros: CPF com dígitos verificadores, nº de série (4 a 40, caracteres permitidos) e `vinculo` válido.
+- Novo teste dos parâmetros: CPF com dígitos verificadores, nº de série (4 a 40, caracteres permitidos) e `modo` válido.
 - Docs: `HEIMDALL_RBAC.md` (papéis, matriz, parágrafo do módulo, trecho de `ROUTE_PERMISSIONS`, checklist e data), `docs/agents/04-domains.md` (domínio e flag `FEATURE_CADMICRO`) e `docs/agents/02-auth.md`.
 
 Antes de abrir o PR: `npm run format && npm run lint && npm run typecheck && npm test`. Na descrição, listar os papéis Heimdall afetados e as dependências de outros repos (PR do app-rmi, mapeamentos do gateway, leitura no GCS, backfill).
@@ -298,7 +299,7 @@ Antes de abrir o PR: `npm run format && npm run lint && npm run typecheck && npm
 - Sem `admin`, `superadmin` ou `cadmicro:*`, o usuário não vê o menu e recebe `/unauthorized` nas páginas e `403` nas APIs. Um cidadão dono de veículo, mas sem papel, também recebe `403` no RMI.
 - Com a flag desligada, `/cadmicro`, `/cadmicro/{cpf}` e `/api/cadmicro/*` respondem `404` para todos os papéis, e o item some do menu.
 - A busca só dispara com CPF completo e válido (ou número de série válido), por botão ou Enter. Não há consulta por trecho.
-- O filtro de vínculo restringe os equipamentos da pessoa.
+- O resultado por CPF mostra o vínculo (proprietário ou condutor) de cada equipamento.
 - Dois cadastros com o mesmo número de série (mesmo escrito diferente, como `ab-123` e `AB123`) mostram o alerta correto na busca por série e o badge no detalhe do CPF. O cidadão não vê alerta nenhum no superapp.
 - O detalhe mostra dados pessoais, equipamentos, arquivos (imagem ou PDF), condutores `accepted` ou proprietário e "Sem nota fiscal" quando não houver.
 - Tudo funciona a 360 px de largura, com alvos de toque de 44 px ou mais.
