@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, test } from 'node:test'
 import { inspect } from 'node:util'
 import {
+  BUCKET,
   CPF,
   CPF_MASKED,
   OWNER_CPF,
@@ -14,6 +15,7 @@ import {
   resetHarness,
   rmi,
   setGcsEnv,
+  signedPdfUrl,
 } from './support/bff-harness.ts'
 
 // CadMicro: o BFF trata dados pessoais de terceiros e URLs de arquivo que levam
@@ -24,6 +26,8 @@ import {
 const SOURCES = [
   '../pessoas/[cpf]/route.ts',
   '../equipamentos/route.ts',
+  '../arquivos/route.ts',
+  '../../../../lib/cadmicro-proxy.ts',
   '../../../../lib/cadmicro-bff.ts',
   '../../../../lib/cadmicro-gcs.ts',
   '../../../../lib/cadmicro-files.ts',
@@ -114,6 +118,7 @@ registerBffHooks()
 const harness = resetHarness()
 const pessoas = await import('../pessoas/[cpf]/route.ts')
 const equipamentos = await import('../equipamentos/route.ts')
+const arquivos = await import('../arquivos/route.ts')
 
 const SERIAL = 'AB-123-XYZ'
 const NAME = 'Ana Paula Sintetica'
@@ -213,6 +218,59 @@ const VEHICLE = {
   serial_number_photo_file_name: 'numero-serie.png',
   conductors: [{ cpf: OWNER_CPF, name: 'Beto' }],
 }
+
+describe('logs do proxy de PDF: em execução', () => {
+  const originalFetch = globalThis.fetch
+  afterEach(() => {
+    globalThis.fetch = originalFetch
+  })
+
+  async function pedir(url: string): Promise<number> {
+    const response = await arquivos.POST(
+      new Request('http://localhost/api/cadmicro/arquivos', {
+        method: 'POST',
+        body: JSON.stringify({ url }),
+      })
+    )
+    await response.arrayBuffer()
+    return response.status
+  }
+
+  test('nenhum desfecho (sucesso, recusa do GCS, exceção, URL inválida) registra URL, CPF ou caminho', async () => {
+    const url = signedPdfUrl(CPF)
+    const respostas: (() => Response)[] = [
+      () => new Response(`%PDF-1.7 conteúdo com ${CPF}`),
+      () => new Response(`<Error>${url} ${NAME}</Error>`, { status: 403 }),
+      () => new Response(`<Error>${url}</Error>`, { status: 404 }),
+      () => new Response(`${url}`, { status: 500 }),
+      () => new Response(`<html>${url}</html>`),
+      () => {
+        throw new TypeError(`fetch failed ${url} ${CPF} ${NAME}`)
+      },
+      () => {
+        throw new DOMException(`timeout ${url}`, 'TimeoutError')
+      },
+    ]
+    for (const resposta of respostas) {
+      globalThis.fetch = (async () => resposta()) as typeof fetch
+      await pedir(url)
+    }
+    // pedidos que nem chegam ao GCS
+    await pedir(`https://evil.example.com/${CPF}/${SERIAL}.pdf`)
+    await pedir(signedPdfUrl(CPF, 'invoice', { bucket: 'outro-bucket' }))
+    await pedir(
+      signedPdfUrl(CPF, 'invoice', { date: new Date(Date.now() - 3_600_000) })
+    )
+    assert.ok(lines.length >= 5, `esperava os logs, achei ${lines.length}`)
+    assertClean('proxy de PDF')
+    const output = lines.join('\n')
+    assert.ok(!output.includes(BUCKET), 'o log contém o bucket')
+    assert.ok(
+      !output.includes('evil.example.com'),
+      'o log contém o host recebido'
+    )
+  })
+})
 
 describe('logs do BFF do CadMicro: em execução', () => {
   test('consulta por CPF bem-sucedida, com assinatura', async () => {

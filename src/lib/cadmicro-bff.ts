@@ -86,3 +86,12 @@ export function responseForRmiException(error: unknown): NextResponse {
 export function errorNameForLog(error: unknown): string {
   return error instanceof Error ? error.name : 'unknown'
 }
+
+export const CADMICRO_PDF_MESSAGES = {
+  invalidRequest: 'Pedido de arquivo inválido.',
+  expired: 'O link do arquivo expirou. Recarregue a consulta.',
+  unavailable: 'Arquivo indisponível.',
+  tooLarge: 'O arquivo é grande demais para visualizar aqui.',
+  notPdf: 'O arquivo não é um PDF válido.',
+  notConfigured: 'Visualização de arquivos indisponível no momento.',
+} as const

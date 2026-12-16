@@ -175,3 +175,26 @@ export function params(cpf: string): { params: Promise<{ cpf: string }> } {
 export function rmi(status: number, data: unknown) {
   return { status, data, headers: new Headers() }
 }
+
+/** URL assinada de PDF no formato que o portal emite (valores sintéticos). */
+export function signedPdfUrl(
+  cpf: string,
+  kind: 'serial' | 'vehicle' | 'invoice' = 'invoice',
+  options: { bucket?: string; date?: Date; file?: string } = {}
+): string {
+  const date = options.date ?? new Date()
+  const stamp = date
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')
+  const email = 'portal@projeto-sintetico.iam.gserviceaccount.com'
+  const query = new URLSearchParams({
+    'X-Goog-Algorithm': 'GOOG4-RSA-SHA256',
+    'X-Goog-Credential': `${email}/${stamp.slice(0, 8)}/auto/storage/goog4_request`,
+    'X-Goog-Date': stamp,
+    'X-Goog-Expires': '900',
+    'X-Goog-SignedHeaders': 'host',
+    'X-Goog-Signature': 'abcdef0123456789',
+  })
+  return `https://storage.googleapis.com/${options.bucket ?? BUCKET}/mobilidade/${cpf}/${kind}/${options.file ?? `${UUID_C}.pdf`}?${query}`
+}

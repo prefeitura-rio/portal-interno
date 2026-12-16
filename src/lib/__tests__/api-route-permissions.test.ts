@@ -154,6 +154,24 @@ async function assertDenied(
 }
 
 describe('middleware: RBAC das rotas de API (DEV-43)', () => {
+  test('o worker do pdf.js (de /public) fica fora do RBAC de páginas', () => {
+    const page = (config.matcher as { source?: string }[]).find(
+      entry => typeof entry === 'object' && entry.source
+    )
+    assert.ok(page?.source)
+    const regex = new RegExp(`^${page.source}$`)
+    assert.equal(regex.test('/pdf.worker.min.mjs'), false)
+    // só esse arquivo: as páginas e nomes parecidos continuam no RBAC
+    for (const path of [
+      '/cadmicro',
+      '/pdf.worker.min.mjs/x',
+      '/pdf-worker.min.mjs',
+      '/x/pdf.worker.min.mjs',
+    ]) {
+      assert.equal(regex.test(path), true, path)
+    }
+  })
+
   test('o matcher passa a incluir /api', () => {
     assert.ok(
       (config.matcher as unknown[]).includes('/api/:path*'),
@@ -490,6 +508,7 @@ describe('Dashboard de Capacitações: só Casa Civil e admins (DEV-100)', () =>
 describe('CadMicro: só admin, superadmin e cadmicro:* (API)', () => {
   const PESSOA = `/api/cadmicro/pessoas/${CPF}`
   const EQUIPAMENTOS = '/api/cadmicro/equipamentos'
+  const ARQUIVOS = '/api/cadmicro/arquivos'
   const ALLOWED = [
     ['admin'],
     ['superadmin'],
@@ -510,7 +529,11 @@ describe('CadMicro: só admin, superadmin e cadmicro:* (API)', () => {
   ]
 
   test('as duas rotas têm regra de papéis (kind: "roles")', () => {
-    for (const pattern of ['/api/cadmicro/pessoas/[cpf]', EQUIPAMENTOS]) {
+    for (const pattern of [
+      '/api/cadmicro/pessoas/[cpf]',
+      EQUIPAMENTOS,
+      ARQUIVOS,
+    ]) {
       const rule = API_ROUTE_PERMISSIONS[pattern]
       assert.ok(rule, pattern)
       assert.equal(rule.kind, 'roles', pattern)
@@ -543,6 +566,7 @@ describe('CadMicro: só admin, superadmin e cadmicro:* (API)', () => {
       const token = userWith(roles)
       await assertDenied(await callApi(PESSOA, token), 403)
       await assertDenied(await callApi(EQUIPAMENTOS, token), 403)
+      await assertDenied(await callApi(ARQUIVOS, token, 'POST'), 403)
     }
   })
 

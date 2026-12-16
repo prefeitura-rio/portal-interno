@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import type { CadmicroAlertLevel, CadmicroVeiculo } from '@/types/cadmicro'
 import { AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
+import { PhotoProvider } from 'react-photo-view'
 import { ArquivoPreview } from './arquivo-preview'
 import { ContatoInfo } from './contato-info'
 
@@ -106,29 +107,32 @@ export function EquipamentoCard({
 
         <section className="space-y-3" aria-label="Arquivos enviados">
           <h4 className="text-sm font-semibold">Arquivos enviados</h4>
-          <div className="grid grid-cols-3 gap-3">
-            <ArquivoPreview
-              arquivo={vehicle.files.serial}
-              rotulo="Número de série"
-              alt={alt('Foto do número de série')}
-              textoAusente="Não enviada"
-              onErroDeCarga={onErroDeCarga}
-            />
-            <ArquivoPreview
-              arquivo={vehicle.files.invoice}
-              rotulo="Nota fiscal"
-              alt={alt('Nota fiscal')}
-              textoAusente="Sem nota fiscal"
-              onErroDeCarga={onErroDeCarga}
-            />
-            <ArquivoPreview
-              arquivo={vehicle.files.vehicle}
-              rotulo="Foto do equipamento"
-              alt={alt('Foto')}
-              textoAusente="Não enviada"
-              onErroDeCarga={onErroDeCarga}
-            />
-          </div>
+          {/* Um PhotoProvider por equipamento: passar entre as imagens dele */}
+          <PhotoProvider>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <ArquivoPreview
+                arquivo={vehicle.files.serial}
+                rotulo="Número de série"
+                alt={alt('Foto do número de série')}
+                textoAusente="Não enviada"
+                onErroDeCarga={onErroDeCarga}
+              />
+              <ArquivoPreview
+                arquivo={vehicle.files.invoice}
+                rotulo="Nota fiscal"
+                alt={alt('Nota fiscal')}
+                textoAusente="Sem nota fiscal"
+                onErroDeCarga={onErroDeCarga}
+              />
+              <ArquivoPreview
+                arquivo={vehicle.files.vehicle}
+                rotulo="Foto do equipamento"
+                alt={alt('Foto')}
+                textoAusente="Não enviada"
+                onErroDeCarga={onErroDeCarga}
+              />
+            </div>
+          </PhotoProvider>
         </section>
 
         {vehicle.role === 'owner' ? (

@@ -129,12 +129,61 @@ describe('CadMicro: fronteira entre navegador e servidor', () => {
     assert.ok((consulta.match(/h-11 w-full/g)?.length ?? 0) >= 2)
   })
 
-  test('as imagens carregam sob demanda, sem repassar o referrer', () => {
+  test('as miniaturas carregam sob demanda, sem repassar o referrer', () => {
     const preview = source(join(UI_DIR, 'components/arquivo-preview.tsx'))
     assert.match(preview, /loading="lazy"/)
-    assert.equal(preview.match(/referrerPolicy="no-referrer"/g)?.length, 2)
-    assert.match(preview, /rel="noopener noreferrer"/)
-    assert.doesNotMatch(preview, /<iframe|<object|<embed/)
+    assert.match(preview, /referrerPolicy="no-referrer"/)
+    assert.match(preview, /rel="noopener noreferrer"|PdfPreviewDialog/)
+  })
+
+  test('imagem abre no visualizador do portal (react-photo-view), com um PhotoProvider por equipamento', () => {
+    const preview = source(join(UI_DIR, 'components/arquivo-preview.tsx'))
+    const card = source(join(UI_DIR, 'components/equipamento-card.tsx'))
+    assert.match(preview, /from 'react-photo-view'/)
+    assert.match(preview, /<PhotoView src=\{arquivo\.signedUrl\}>/)
+    assert.match(card, /<PhotoProvider>/)
+    // o Dialog de imagem feito à mão saiu
+    assert.doesNotMatch(preview, /DialogContent|<Dialog\b/)
+  })
+
+  test('nenhum arquivo da tela usa quadro embutido do GCS (a CSP não libera) nem o PDF cru', () => {
+    for (const path of uiFiles) {
+      assert.doesNotMatch(source(path), /<iframe|<object|<embed/, path)
+    }
+  })
+
+  test('o PDF só chega ao navegador pelo proxy do BFF, e o pdf.js só roda no navegador', () => {
+    const viewer = source(join(UI_DIR, 'components/pdf-document-viewer.tsx'))
+    const dialog = source(join(UI_DIR, 'components/pdf-preview-dialog.tsx'))
+    // bytes do proxy (POST, URL no corpo), nunca fetch direto da URL do GCS
+    assert.match(viewer, /fetch\('\/api\/cadmicro\/arquivos'/)
+    assert.match(viewer, /method: 'POST'/)
+    assert.doesNotMatch(viewer, /fetch\(signedUrl|fetch\(arquivo/)
+    // worker local e sem `new Function` (a CSP não tem unsafe-eval)
+    assert.match(viewer, /workerSrc = '\/pdf\.worker\.min\.mjs'/)
+    assert.match(viewer, /isEvalSupported: false/)
+    // links de dentro do PDF não ficam clicáveis
+    assert.match(viewer, /renderAnnotationLayer=\{false\}/)
+    // o visualizador entra por dynamic com ssr: false; nada o importa de forma estática
+    assert.match(dialog, /ssr: false/)
+    for (const path of uiFiles) {
+      if (path.endsWith('pdf-document-viewer.tsx')) continue
+      assert.doesNotMatch(
+        withoutComments(source(path)),
+        /from '\.\/pdf-document-viewer'|from 'react-pdf'/,
+        path
+      )
+    }
+  })
+
+  test('no celular os arquivos empilham; de sm para cima ficam em 3 colunas', () => {
+    const card = source(join(UI_DIR, 'components/equipamento-card.tsx'))
+    assert.match(card, /grid grid-cols-1 gap-3 sm:grid-cols-3/)
+    assert.doesNotMatch(card, /grid grid-cols-3 gap-3/)
+    const preview = source(join(UI_DIR, 'components/arquivo-preview.tsx'))
+    // a linha toda é o alvo de toque (64 px de miniatura)
+    assert.match(preview, /min-h-16/)
+    assert.match(preview, /size-16/)
   })
 
   test('o detalhe lê o CPF com use(params) (params é assíncrono)', () => {

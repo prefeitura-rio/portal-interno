@@ -419,6 +419,7 @@ export const API_ROUTE_PERMISSIONS: Record<string, ApiRoutePermission> = {
 
   // CadMicro (página /cadmicro): consulta de cadastro para a fiscalização da
   // SEOP. Dados pessoais de terceiros: só admin, superadmin e cadmicro:*
+  '/api/cadmicro/arquivos': CADMICRO_API,
   '/api/cadmicro/equipamentos': CADMICRO_API,
   '/api/cadmicro/pessoas/[cpf]': CADMICRO_API,
 
