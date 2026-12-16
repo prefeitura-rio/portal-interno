@@ -8,9 +8,12 @@
 import type {
   GetAdminMobilidadeVehicleModelsParams,
   GetCitizenCpfVehiclesParams,
+  GetMobilidadeInspectionVehiclesParams,
   GetMobilidadeVehicleModelsParams,
   HandlersErrorResponse,
   ModelsConductorsListResponse,
+  ModelsInspectionPersonResponse,
+  ModelsInspectionSerialResponse,
   ModelsInviteConductorRequest,
   ModelsPaginatedVehicles,
   ModelsRespondInvitationRequest,
@@ -1556,6 +1559,176 @@ export const deleteCitizenCpfVehiclesVehicleIdConductorsConductorId = async (
     {
       ...options,
       method: 'DELETE',
+    }
+  )
+}
+
+export type getMobilidadeInspectionPeopleCpfResponse200 = {
+  data: ModelsInspectionPersonResponse
+  status: 200
+}
+
+export type getMobilidadeInspectionPeopleCpfResponse400 = {
+  data: HandlersErrorResponse
+  status: 400
+}
+
+export type getMobilidadeInspectionPeopleCpfResponse401 = {
+  data: HandlersErrorResponse
+  status: 401
+}
+
+export type getMobilidadeInspectionPeopleCpfResponse403 = {
+  data: HandlersErrorResponse
+  status: 403
+}
+
+export type getMobilidadeInspectionPeopleCpfResponse404 = {
+  data: HandlersErrorResponse
+  status: 404
+}
+
+export type getMobilidadeInspectionPeopleCpfResponse500 = {
+  data: HandlersErrorResponse
+  status: 500
+}
+
+export type getMobilidadeInspectionPeopleCpfResponse503 = {
+  data: HandlersErrorResponse
+  status: 503
+}
+
+export type getMobilidadeInspectionPeopleCpfResponse504 = {
+  data: HandlersErrorResponse
+  status: 504
+}
+
+export type getMobilidadeInspectionPeopleCpfResponseSuccess =
+  getMobilidadeInspectionPeopleCpfResponse200 & {
+    headers: Headers
+  }
+export type getMobilidadeInspectionPeopleCpfResponseError = (
+  | getMobilidadeInspectionPeopleCpfResponse400
+  | getMobilidadeInspectionPeopleCpfResponse401
+  | getMobilidadeInspectionPeopleCpfResponse403
+  | getMobilidadeInspectionPeopleCpfResponse404
+  | getMobilidadeInspectionPeopleCpfResponse500
+  | getMobilidadeInspectionPeopleCpfResponse503
+  | getMobilidadeInspectionPeopleCpfResponse504
+) & {
+  headers: Headers
+}
+
+export type getMobilidadeInspectionPeopleCpfResponse =
+  | getMobilidadeInspectionPeopleCpfResponseSuccess
+  | getMobilidadeInspectionPeopleCpfResponseError
+
+export const getGetMobilidadeInspectionPeopleCpfUrl = (cpf: string) => {
+  return `/mobilidade/inspection/people/${cpf}`
+}
+
+/**
+ * Para os agentes da SEOP (admin, superadmin, cadmicro:admin ou cadmicro:editor no Heimdall). Retorna os dados da pessoa e todos os equipamentos ativos vinculados ao CPF, como proprietário ou condutor aceito: identificação, URLs estáveis dos arquivos (a assinatura de leitura é feita pelo portal), condutores aceitos (se proprietário), proprietário (se condutor) e o alerta de número de série duplicado de cada equipamento. Cada consulta é registrada na auditoria.
+ * @summary Consultar pessoa e equipamentos (fiscalização SEOP)
+ */
+export const getMobilidadeInspectionPeopleCpf = async (
+  cpf: string,
+  options?: Parameters<typeof customFetchRmi>[1]
+): Promise<getMobilidadeInspectionPeopleCpfResponse> => {
+  return customFetchRmi<getMobilidadeInspectionPeopleCpfResponse>(
+    getGetMobilidadeInspectionPeopleCpfUrl(cpf),
+    {
+      ...options,
+      method: 'GET',
+    }
+  )
+}
+
+export type getMobilidadeInspectionVehiclesResponse200 = {
+  data: ModelsInspectionSerialResponse
+  status: 200
+}
+
+export type getMobilidadeInspectionVehiclesResponse400 = {
+  data: HandlersErrorResponse
+  status: 400
+}
+
+export type getMobilidadeInspectionVehiclesResponse401 = {
+  data: HandlersErrorResponse
+  status: 401
+}
+
+export type getMobilidadeInspectionVehiclesResponse403 = {
+  data: HandlersErrorResponse
+  status: 403
+}
+
+export type getMobilidadeInspectionVehiclesResponse500 = {
+  data: HandlersErrorResponse
+  status: 500
+}
+
+export type getMobilidadeInspectionVehiclesResponse503 = {
+  data: HandlersErrorResponse
+  status: 503
+}
+
+export type getMobilidadeInspectionVehiclesResponse504 = {
+  data: HandlersErrorResponse
+  status: 504
+}
+
+export type getMobilidadeInspectionVehiclesResponseSuccess =
+  getMobilidadeInspectionVehiclesResponse200 & {
+    headers: Headers
+  }
+export type getMobilidadeInspectionVehiclesResponseError = (
+  | getMobilidadeInspectionVehiclesResponse400
+  | getMobilidadeInspectionVehiclesResponse401
+  | getMobilidadeInspectionVehiclesResponse403
+  | getMobilidadeInspectionVehiclesResponse500
+  | getMobilidadeInspectionVehiclesResponse503
+  | getMobilidadeInspectionVehiclesResponse504
+) & {
+  headers: Headers
+}
+
+export type getMobilidadeInspectionVehiclesResponse =
+  | getMobilidadeInspectionVehiclesResponseSuccess
+  | getMobilidadeInspectionVehiclesResponseError
+
+export const getGetMobilidadeInspectionVehiclesUrl = (
+  params: GetMobilidadeInspectionVehiclesParams
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/mobilidade/inspection/vehicles?${stringifiedParams}`
+    : `/mobilidade/inspection/vehicles`
+}
+
+/**
+ * Para os agentes da SEOP. Busca exata pelo número de série, normalizado (maiúsculas, só letras e dígitos: "ab-123" e "AB123" são o mesmo equipamento). Retorna todos os cadastros ativos com o proprietário, o histórico de cadastros excluídos e o nível de alerta de duplicidade (high, medium, info, none). O alerta é um indício a conferir (revenda sem baixa, erro de digitação ou possível furto), não uma prova. Número sem cadastro retorna 200 com a lista vazia. Cada consulta é registrada na auditoria.
+ * @summary Consultar equipamentos pelo número de série (fiscalização SEOP)
+ */
+export const getMobilidadeInspectionVehicles = async (
+  params: GetMobilidadeInspectionVehiclesParams,
+  options?: Parameters<typeof customFetchRmi>[1]
+): Promise<getMobilidadeInspectionVehiclesResponse> => {
+  return customFetchRmi<getMobilidadeInspectionVehiclesResponse>(
+    getGetMobilidadeInspectionVehiclesUrl(params),
+    {
+      ...options,
+      method: 'GET',
     }
   )
 }
