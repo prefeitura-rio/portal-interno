@@ -162,6 +162,9 @@ describe('CadMicro: fronteira entre navegador e servidor', () => {
     // worker local e sem `new Function` (a CSP não tem unsafe-eval)
     assert.match(viewer, /workerSrc = '\/pdf\.worker\.min\.mjs'/)
     assert.match(viewer, /isEvalSupported: false/)
+    // o fechar do dialog tem área de toque de 44 px (o padrão do Dialog tem 16 px)
+    assert.match(dialog, /showCloseButton=\{false\}/)
+    assert.match(dialog, /size-11/)
     // links de dentro do PDF não ficam clicáveis
     assert.match(viewer, /renderAnnotationLayer=\{false\}/)
     // o visualizador entra por dynamic com ssr: false; nada o importa de forma estática

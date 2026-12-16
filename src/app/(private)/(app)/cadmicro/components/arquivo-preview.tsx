@@ -101,7 +101,7 @@ export function ArquivoPreview({
           open={pdfAberto}
           onOpenChange={setPdfAberto}
           signedUrl={arquivo.signedUrl}
-          title={`${rotulo}: ${alt}`}
+          title={alt}
           onExpirado={onErroDeCarga}
         />
       </>

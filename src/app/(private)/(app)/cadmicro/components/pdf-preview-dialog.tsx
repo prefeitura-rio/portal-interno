@@ -3,12 +3,13 @@
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { ExternalLink, Loader2 } from 'lucide-react'
+import { ExternalLink, Loader2, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
 
 // O pdfjs-dist acessa `DOMMatrix` ao ser importado e quebra o SSR de qualquer
@@ -54,10 +55,23 @@ export function PdfPreviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        showCloseButton={false}
         className="flex h-dvh max-h-dvh w-dvw max-w-none flex-col gap-3 overflow-hidden rounded-none p-4 sm:h-auto sm:max-h-[90vh] sm:max-w-3xl sm:rounded-lg"
         onOpenAutoFocus={event => event.preventDefault()}
       >
-        <DialogHeader className="min-w-0 pr-10 text-left">
+        {/* Fechar com área de toque de 44 px (o botão padrão do Dialog tem 16 px) */}
+        <DialogClose asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="absolute top-2 right-2 size-11"
+            aria-label="Fechar"
+          >
+            <X className="size-5" aria-hidden />
+          </Button>
+        </DialogClose>
+        <DialogHeader className="min-w-0 pr-12 text-left">
           <DialogTitle className="min-w-0 break-words text-base font-medium">
             {title}
           </DialogTitle>
