@@ -14,7 +14,7 @@ Repo: [prefeitura-rio/portal-interno](https://github.com/prefeitura-rio/portal-i
 
 ## Stack (fonte de verdade: `package.json`)
 
-- Next.js **15.5** (App Router) + React 19 + TypeScript
+- Next.js **16.4** (App Router) + React 19 + TypeScript
 - Tailwind CSS 4 + shadcn/ui (Radix)
 - TanStack Query v5 + TanStack Table + Zustand (+ Immer)
 - React Hook Form + Zod, TipTap, dnd-kit
@@ -25,7 +25,7 @@ Repo: [prefeitura-rio/portal-interno](https://github.com/prefeitura-rio/portal-i
 
 A training data está desatualizada. Use **uma** destas fontes (nesta ordem):
 
-1. **Local (se existir após `npm install`):** `node_modules/next/dist/docs/` — docs empacotadas (disponíveis de forma confiável no Next ≥16.2; neste repo **15.5** o path costuma **não** existir).
+1. **Local (se existir após `npm install`):** `node_modules/next/dist/docs/` — docs empacotadas (neste repo, Next **16.4**, existem).
 2. **Remoto (preferencial neste projeto / CI / Claude Code no GitHub / sem `node_modules`):**
    - Índice LLM: [https://nextjs.org/docs/llms.txt](https://nextjs.org/docs/llms.txt)
    - Docs App Router: [https://nextjs.org/docs/app](https://nextjs.org/docs/app)

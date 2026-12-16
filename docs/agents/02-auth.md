@@ -46,10 +46,13 @@ Toda resposta de **página** (HTML) sai com `Content-Security-Policy` (OWASP ASV
 - Cursos: `go:admin`, `go:cursos:*` (ver `COURSES_ROLES`)
 - Empregabilidade: `go:empregabilidade:*` (ver `EMPREGO_TRABALHO_ROLES`)
 - Serviços: `busca:services:admin`, `busca:services:editor`
+- CadMicro: `cadmicro:admin`, `cadmicro:editor` (ver `CADMICRO_ROLES`; mais `admin` e `superadmin`; `go:admin` não entra). Somam-se à flag `FEATURE_CADMICRO`
 
 Matriz completa: [`HEIMDALL_RBAC.md`](../../HEIMDALL_RBAC.md).
 
 ## Ao criar rota nova
+
+> Quem só tem `cadmicro:*` precisa estar também em `'/'`, `'/account'` e `BACKOFFICE_ROLES` de `route-permissions.ts`; sem isso cai em `/unauthorized`. Os dois papéis passam, por isso, a ler os catálogos compartilhados (`/api/departments` etc.).
 
 1. Adicionar path em `ROUTE_PERMISSIONS` com os papéis corretos (rota de API nova: em `API_ROUTE_PERMISSIONS`, com o caminho da pasta em `src/app/api`).
 2. Se a rota aparece no sidebar, atualizar `src/lib/menu-list.ts`.

@@ -13,7 +13,7 @@ Módulo de consulta de cadastro de equipamentos (micromobilidade) para o agente 
 | --- | --- |
 | A. app-rmi | **Implementada** na branch `feat/cadmicro-fiscalizacao` (4 commits, a partir da `main`), testada e com lint limpo. Falta abrir o PR e fazer merge. |
 | B. Infra e plataforma | Pendente (Heimdall, Cerbos, GCS, Infisical). |
-| C. portal-interno | Pendente. |
+| C. portal-interno | **Implementada** na branch `feat/cadmicro-fiscalizacao` (C1, C3, C4 e C5), com o client Orval gerado de um swagger **provisório** da branch do RMI. Falta: C2 definitivo (regenerar da `main` depois do merge do RMI), revisão com a Fase B pronta e teste ponta a ponta em staging. |
 
 ## 1. Decisões fechadas
 
@@ -188,7 +188,7 @@ Responsáveis: quem administra Heimdall, Cerbos/gateway, Infisical e IAM do GCP.
 
 ## 5. Fase C: portal-interno (este repositório)
 
-Antes de qualquer código Next.js, ler a doc remota do App Router (Route Handlers, `params` assíncrono, `use(params)`), conforme o `AGENTS.md`. Neste repo (Next 15.5) o caminho local de docs costuma não existir.
+Antes de qualquer código Next.js, ler a doc remota do App Router (Route Handlers, `params` assíncrono, `use(params)`), conforme o `AGENTS.md`. Este repo está no Next 16.4 e as docs locais (`node_modules/next/dist/docs/`) existem depois do `npm install`; em CI/Jira sem `node_modules`, use o ponteiro remoto. No Next 16 o `middleware.ts` está depreciado em favor de `proxy.ts` (o repo ainda usa `middleware.ts`).
 
 ### C1. Fundação (RBAC, menu, flag)
 
@@ -212,6 +212,8 @@ Não depende do backend e dá para começar já.
 5. `src/lib/account-role-info.ts`: entradas em `ROLE_INFO` para os dois papéis.
 
 ### C2. Orval (depois do merge do RMI)
+
+> **Estado:** o client já foi gerado em `src/http-rmi` (commits `a3f51d2` e `e4c99a9`) a partir do arquivo **provisório** `swagger_temp_app_rmi_feat_cadmicro.json`, e o `orval.config.ts` aponta para ele. **Antes do PR:** voltar o `input` do `orval.config.ts` para a URL da `main` do app-rmi, remover o arquivo temporário e, com o RMI mergeado, regenerar (commit isolado). O BFF e a UI usam as funções geradas e convertem o retorno em `src/types/cadmicro.ts`, não há interface local a trocar.
 
 1. Regenerar `src/http-rmi` com o `orval.config.ts` atual (lê `swagger.json` da `main` do app-rmi).
 2. O config usa `clean: true` e o client está defasado, então o diff pode trazer mudanças antigas. Se ficar grande, gerar numa pasta temporária e copiar só `mobilidade/` e os modelos relacionados. Fazer num commit isolado, sem editar arquivos gerados à mão.
@@ -273,6 +275,8 @@ Referência de estrutura: `gorio/banco-curriculos`. Projetar para 360 px de larg
 8. Seguir `docs/agents/05-code-style.md`: shadcn, Tailwind com tokens do `globals.css`, ícones Lucide, sem CSS inline. Validar a 360 px e no Lighthouse em modo mobile (alvos de toque, contraste e CLS). O menu lateral já vira um `Sheet` abaixo de `lg`.
 
 ### C5. Testes e documentação
+
+> **Estado:** feito. Testes novos (todos no script `test`): `cadmicro-flag-middleware`, `cadmicro-files`, `cadmicro-params`, `cadmicro-types`, `cadmicro-format`, `cadmicro-client-boundary` e, em `src/app/api/cadmicro/__tests__/`, `route-pessoas`, `route-equipamentos` e `route-logs`; além dos ajustes em `api-route-permissions`, `menu-group-label`, `account-role-info` e `feature-flags`. Rodar com Node ≥ 22.15 (o 23.7 quebra o carregamento de `next/navigation` em 8 testes antigos). Desvios do plano original, por decisão: as regras de API só entram junto com os handlers (o teste estrutural de rotas exige que a regra aponte para um `route.ts` existente); a tabela do resultado usa as primitivas de `ui/table` (a `DataTable` sempre mostra paginação); o alerta usa os tokens novos `--warning` e `--info` do `globals.css`.
 
 Os testes rodam com `node --experimental-strip-types --test`, e o script `test` do `package.json` lista cada arquivo. **Todo teste novo precisa entrar nessa lista.**
 
