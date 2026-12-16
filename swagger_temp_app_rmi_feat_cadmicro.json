@@ -1,8 +1,5 @@
 {
-  "schemes": [
-    "http",
-    "https"
-  ],
+  "schemes": ["http", "https"],
   "swagger": "2.0",
   "info": {
     "description": "API para gerenciamento de dados de cidadãos do Rio de Janeiro, incluindo autodeclaração de informações e verificação de contato.",
@@ -30,12 +27,8 @@
           }
         ],
         "description": "Lista todos os grupos beta com paginação (apenas administradores)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Groups"
-        ],
+        "produces": ["application/json"],
+        "tags": ["Beta Groups"],
         "summary": "Listar grupos beta",
         "parameters": [
           {
@@ -97,15 +90,9 @@
           }
         ],
         "description": "Cria um novo grupo beta para o chatbot (apenas administradores)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Groups"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["Beta Groups"],
         "summary": "Criar grupo beta",
         "parameters": [
           {
@@ -172,12 +159,8 @@
           }
         ],
         "description": "Obtém um grupo beta por ID (apenas administradores)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Groups"
-        ],
+        "produces": ["application/json"],
+        "tags": ["Beta Groups"],
         "summary": "Obter grupo beta",
         "parameters": [
           {
@@ -240,15 +223,9 @@
           }
         ],
         "description": "Atualiza um grupo beta existente (apenas administradores)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Groups"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["Beta Groups"],
         "summary": "Atualizar grupo beta",
         "parameters": [
           {
@@ -326,12 +303,8 @@
           }
         ],
         "description": "Exclui um grupo beta e remove todas as associações de telefones (apenas administradores)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Groups"
-        ],
+        "produces": ["application/json"],
+        "tags": ["Beta Groups"],
         "summary": "Excluir grupo beta",
         "parameters": [
           {
@@ -393,12 +366,8 @@
           }
         ],
         "description": "Lista telefones na whitelist beta com paginação (apenas administradores)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Whitelist"
-        ],
+        "produces": ["application/json"],
+        "tags": ["Beta Whitelist"],
         "summary": "Listar telefones na whitelist",
         "parameters": [
           {
@@ -468,15 +437,9 @@
           }
         ],
         "description": "Adiciona múltiplos números de telefone a um grupo beta (apenas administradores)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Whitelist"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["Beta Whitelist"],
         "summary": "Adicionar múltiplos telefones à whitelist",
         "parameters": [
           {
@@ -546,15 +509,9 @@
           }
         ],
         "description": "Move múltiplos números de telefone de um grupo beta para outro (apenas administradores)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Whitelist"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["Beta Whitelist"],
         "summary": "Mover múltiplos telefones entre grupos",
         "parameters": [
           {
@@ -621,15 +578,9 @@
           }
         ],
         "description": "Remove múltiplos números de telefone da whitelist beta (apenas administradores)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Whitelist"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["Beta Whitelist"],
         "summary": "Remover múltiplos telefones da whitelist",
         "parameters": [
           {
@@ -690,15 +641,9 @@
           }
         ],
         "description": "Adiciona um número de telefone a um grupo beta (apenas administradores)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Whitelist"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["Beta Whitelist"],
         "summary": "Adicionar telefone à whitelist",
         "parameters": [
           {
@@ -776,12 +721,8 @@
           }
         ],
         "description": "Remove um número de telefone da whitelist beta (apenas administradores)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Whitelist"
-        ],
+        "produces": ["application/json"],
+        "tags": ["Beta Whitelist"],
         "summary": "Remover telefone da whitelist",
         "parameters": [
           {
@@ -846,15 +787,9 @@
           }
         ],
         "description": "Permite aos administradores ler qualquer chave do cache Redis para debug e monitoramento",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "admin"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["admin"],
         "summary": "Ler chave arbitrária do cache Redis",
         "parameters": [
           {
@@ -909,13 +844,8 @@
           }
         ],
         "description": "Retorna todos os vínculos de secretaria associados a um CPF na base de apoio.",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "admin",
-          "cpf-secretaria"
-        ],
+        "produces": ["application/json"],
+        "tags": ["admin", "cpf-secretaria"],
         "summary": "Listar vínculos CPF-Secretaria",
         "parameters": [
           {
@@ -960,16 +890,9 @@
           }
         ],
         "description": "Vincula um CPF a uma secretaria (cd_ua SICI) na base de apoio. Um CPF pode ter múltiplos vínculos.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "admin",
-          "cpf-secretaria"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["admin", "cpf-secretaria"],
         "summary": "Adicionar vínculo CPF-Secretaria",
         "parameters": [
           {
@@ -1037,13 +960,8 @@
           }
         ],
         "description": "Remove o vínculo entre um CPF e uma secretaria específica.",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "admin",
-          "cpf-secretaria"
-        ],
+        "produces": ["application/json"],
+        "tags": ["admin", "cpf-secretaria"],
         "summary": "Remover vínculo CPF-Secretaria",
         "parameters": [
           {
@@ -1106,15 +1024,9 @@
           }
         ],
         "description": "Lista completa de marcas do catálogo, incluindo soft-deleted (admin).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Listar marcas (admin)",
         "responses": {
           "200": {
@@ -1150,15 +1062,9 @@
           }
         ],
         "description": "Cadastra uma marca no catálogo. ID gerado no backend (brand_\u0026lt;slug\u0026gt;); is_other=false.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Criar marca (admin)",
         "parameters": [
           {
@@ -1219,15 +1125,9 @@
           }
         ],
         "description": "Soft-delete de marca. 409 se houver modelos ativos ou veículos referenciando. Sentinel brand_outro não pode ser excluída.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Excluir marca (admin, soft-delete)",
         "parameters": [
           {
@@ -1287,15 +1187,9 @@
           }
         ],
         "description": "Atualiza o nome de uma marca ativa. Sentinel brand_outro não pode ser alterada. 409 se referenciada por veículo.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Atualizar marca (admin)",
         "parameters": [
           {
@@ -1369,15 +1263,9 @@
           }
         ],
         "description": "Lista completa de modelos, incluindo soft-deleted. Filtro opcional por brand_id.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Listar modelos (admin)",
         "parameters": [
           {
@@ -1421,15 +1309,9 @@
           }
         ],
         "description": "Cadastra um modelo vinculado a brand_id com vehicle_type. ID gerado no backend; is_other=false.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Criar modelo (admin)",
         "parameters": [
           {
@@ -1496,15 +1378,9 @@
           }
         ],
         "description": "Soft-delete de modelo. 409 se veículos referenciarem. Sentinel model_outro não pode ser excluído.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Excluir modelo (admin, soft-delete)",
         "parameters": [
           {
@@ -1564,15 +1440,9 @@
           }
         ],
         "description": "Atualiza nome, vehicle_type e/ou brand_id de um modelo ativo. Sentinel model_outro não pode ser alterado. 409 se referenciado por veículo.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Atualizar modelo (admin)",
         "parameters": [
           {
@@ -1646,15 +1516,9 @@
           }
         ],
         "description": "Create a new notification category (admin only)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-categories"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-categories"],
         "summary": "Create notification category",
         "parameters": [
           {
@@ -1709,15 +1573,9 @@
           }
         ],
         "description": "Update an existing notification category (admin only)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-categories"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-categories"],
         "summary": "Update notification category",
         "parameters": [
           {
@@ -1777,15 +1635,9 @@
           }
         ],
         "description": "Soft-delete a notification category by setting active=false (admin only)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-categories"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-categories"],
         "summary": "Delete notification category",
         "parameters": [
           {
@@ -1829,12 +1681,8 @@
           }
         ],
         "description": "Obtém estatísticas sobre telefones em quarentena (apenas administradores)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Obter estatísticas de quarentena",
         "responses": {
           "200": {
@@ -1878,12 +1726,8 @@
           }
         ],
         "description": "Lista todos os telefones em quarentena com paginação (apenas administradores)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Listar telefones em quarentena",
         "parameters": [
           {
@@ -1947,12 +1791,8 @@
           }
         ],
         "description": "Orquestra o Person Account no Salesforce: GET → match / PATCH silencioso de email / POST create em 404 (contaOrigem Portal Pref.Rio). Usa CPF, nome e email do JWT. Não persiste dados do SF no Mongo do RMI.",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "salesforce"
-        ],
+        "produces": ["application/json"],
+        "tags": ["salesforce"],
         "summary": "Sincronizar Person Account no login",
         "responses": {
           "200": {
@@ -1985,15 +1825,9 @@
     "/avatars": {
       "get": {
         "description": "Obtém lista paginada de avatares de foto de perfil disponíveis",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "avatars"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["avatars"],
         "summary": "Listar avatares disponíveis",
         "parameters": [
           {
@@ -2043,15 +1877,9 @@
           }
         ],
         "description": "Cria um novo avatar de foto de perfil (somente administradores)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "avatars"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["avatars"],
         "summary": "Criar novo avatar",
         "parameters": [
           {
@@ -2112,15 +1940,9 @@
           }
         ],
         "description": "Exclui um avatar de foto de perfil (exclusão suave, somente administradores)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "avatars"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["avatars"],
         "summary": "Excluir avatar",
         "parameters": [
           {
@@ -2177,15 +1999,9 @@
     "/citizen/disability/options": {
       "get": {
         "description": "Retorna a lista de opções válidas de condições de deficiência para autodeclaração.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Listar opções de deficiência",
         "responses": {
           "200": {
@@ -2209,15 +2025,9 @@
     "/citizen/education/options": {
       "get": {
         "description": "Retorna a lista de opções válidas de níveis de escolaridade para autodeclaração.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Listar opções de escolaridade",
         "responses": {
           "200": {
@@ -2241,15 +2051,9 @@
     "/citizen/ethnicity/options": {
       "get": {
         "description": "Retorna a lista de opções válidas de etnia para autodeclaração. Esta lista é usada para validar as atualizações de etnia autodeclarada.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Listar opções de etnia",
         "responses": {
           "200": {
@@ -2273,15 +2077,9 @@
     "/citizen/family-income/options": {
       "get": {
         "description": "Retorna a lista de opções válidas de faixas de renda familiar mensal para autodeclaração.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Listar opções de renda familiar",
         "responses": {
           "200": {
@@ -2305,15 +2103,9 @@
     "/citizen/gender/options": {
       "get": {
         "description": "Retorna a lista de opções sugeridas de gênero para autodeclaração. Nota: Este campo aceita qualquer texto livre para a opção \"Outro\".",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Listar opções de gênero",
         "responses": {
           "200": {
@@ -2342,15 +2134,9 @@
           }
         ],
         "description": "Recupera os dados do cidadão por CPF, incluindo informações básicas e dados autodeclarados.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Obter dados do cidadão",
         "parameters": [
           {
@@ -2417,15 +2203,9 @@
           }
         ],
         "description": "Atualiza ou cria o endereço autodeclarado de um cidadão por CPF. Apenas o campo de endereço é atualizado.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar endereço autodeclarado",
         "parameters": [
           {
@@ -2505,16 +2285,9 @@
           }
         ],
         "description": "Obtém o avatar de foto de perfil atual de um usuário",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "avatars",
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["avatars", "citizen"],
         "summary": "Obter avatar atual do usuário",
         "parameters": [
           {
@@ -2577,16 +2350,9 @@
           }
         ],
         "description": "Define ou altera o avatar de foto de perfil de um usuário",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "avatars",
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["avatars", "citizen"],
         "summary": "Atualizar avatar do usuário",
         "parameters": [
           {
@@ -2654,15 +2420,9 @@
           }
         ],
         "description": "Atualiza ou define a data de nascimento autodeclarada do cidadão. Bloqueado se já houver data oficial.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar data de nascimento autodeclarada",
         "parameters": [
           {
@@ -2732,15 +2492,9 @@
           }
         ],
         "description": "Atualiza ou cria a condição de deficiência autodeclarada de um cidadão por CPF. O valor deve ser uma das opções válidas retornadas pelo endpoint /citizen/disability/options.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar deficiência autodeclarada",
         "parameters": [
           {
@@ -2808,15 +2562,9 @@
           }
         ],
         "description": "Atualiza ou cria o nível de escolaridade autodeclarado de um cidadão por CPF. O valor deve ser uma das opções válidas retornadas pelo endpoint /citizen/education/options.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar escolaridade autodeclarada",
         "parameters": [
           {
@@ -2884,15 +2632,9 @@
           }
         ],
         "description": "Atualiza ou cria o email autodeclarado de um cidadão por CPF. Apenas o campo de email é atualizado.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar email autodeclarado",
         "parameters": [
           {
@@ -2978,15 +2720,9 @@
           }
         ],
         "description": "Atualiza ou cria a etnia autodeclarada de um cidadão por CPF. Apenas o campo de etnia é atualizado. O valor deve ser uma das opções válidas retornadas pelo endpoint /citizen/ethnicity/options.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar etnia autodeclarada",
         "parameters": [
           {
@@ -3066,15 +2802,9 @@
           }
         ],
         "description": "Atualiza ou cria o nome de exibição autodeclarado de um cidadão por CPF. Apenas o campo de nome de exibição é atualizado. O nome de exibição é o nome que aparece na interface do usuário, permitindo ao cidadão controlar como seu nome é exibido no aplicativo.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar nome de exibição autodeclarado",
         "parameters": [
           {
@@ -3154,15 +2884,9 @@
           }
         ],
         "description": "Atualiza ou cria a renda familiar mensal autodeclarada de um cidadão por CPF. O valor deve ser uma das opções válidas retornadas pelo endpoint /citizen/family-income/options.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar renda familiar autodeclarada",
         "parameters": [
           {
@@ -3230,15 +2954,9 @@
           }
         ],
         "description": "Verifica se este é o primeiro login do usuário",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Obter status do primeiro login",
         "parameters": [
           {
@@ -3295,15 +3013,9 @@
           }
         ],
         "description": "Define o status do primeiro login como falso para um usuário",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar status do primeiro login",
         "parameters": [
           {
@@ -3362,15 +3074,9 @@
           }
         ],
         "description": "Atualiza ou cria o gênero autodeclarado de um cidadão por CPF. Aceita qualquer valor de texto livre, mas as opções sugeridas estão disponíveis no endpoint /citizen/gender/options.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar gênero autodeclarado",
         "parameters": [
           {
@@ -3432,15 +3138,9 @@
           }
         ],
         "description": "Recupera a lista paginada de entidades jurídicas (pessoas jurídicas) associadas ao CPF do cidadão. A busca é feita através do campo 'cpf_socio' no array 'socios' de cada entidade.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Obter entidades jurídicas associadas ao CPF",
         "parameters": [
           {
@@ -3522,15 +3222,9 @@
           }
         ],
         "description": "Recupera os chamados do 1746 de um cidadão por CPF com paginação. Cada documento representa um chamado; a resposta expõe protocolos[] e, na transição, também o escalar protocolo (preenchido quando há exatamente um código).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Obter chamados do 1746 do cidadão",
         "parameters": [
           {
@@ -3606,15 +3300,9 @@
           }
         ],
         "description": "Get notification preferences for a citizen including global and category opt-ins",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-preferences"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-preferences"],
         "summary": "Get citizen notification preferences",
         "parameters": [
           {
@@ -3665,15 +3353,9 @@
           }
         ],
         "description": "Update notification preferences for a citizen (global and/or category opt-ins)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-preferences"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-preferences"],
         "summary": "Update citizen notification preferences",
         "parameters": [
           {
@@ -3741,15 +3423,9 @@
           }
         ],
         "description": "Update opt-in preference for a single notification category",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-preferences"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-preferences"],
         "summary": "Update single category preference",
         "parameters": [
           {
@@ -3824,15 +3500,9 @@
           }
         ],
         "description": "Verifica se o usuário optou por receber notificações",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Obter status de opt-in",
         "parameters": [
           {
@@ -3889,15 +3559,9 @@
           }
         ],
         "description": "Atualiza o status de opt-in do usuário para notificações",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar status de opt-in",
         "parameters": [
           {
@@ -3971,15 +3635,9 @@
           }
         ],
         "description": "Recupera a lista paginada de pets associados ao CPF do cidadão.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Obter pets associados ao CPF",
         "parameters": [
           {
@@ -4053,15 +3711,9 @@
           }
         ],
         "description": "Registra um novo pet para o CPF do cidadão (auto-declarado).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Registrar novo pet",
         "parameters": [
           {
@@ -4131,15 +3783,9 @@
           }
         ],
         "description": "Recupera as estatísticas de quantidade de pets por tipo associadas ao CPF do cidadão.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Obter estatísticas de pets do CPF",
         "parameters": [
           {
@@ -4200,15 +3846,9 @@
           }
         ],
         "description": "Recupera um pet específico associado ao CPF do cidadão pelo ID do pet.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Obter pet específico por ID",
         "parameters": [
           {
@@ -4280,15 +3920,9 @@
           }
         ],
         "description": "Remove um pet cadastrado pelo próprio cidadão (POST /citizen/{cpf}/pets): ele sai da listagem e de self_registered_pets_count em /pets/stats. Pets do registro oficial (source curated) não podem ser removidos pela API (409).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Excluir pet autodeclarado",
         "parameters": [
           {
@@ -4357,15 +3991,9 @@
           }
         ],
         "description": "Atualiza campos de um pet cadastrado pelo próprio cidadão (POST /citizen/{cpf}/pets). Campo omitido não muda; os campos obrigatórios no cadastro não podem ficar vazios. Pets do registro oficial (source curated) não podem ser alterados pela API (409).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar pet autodeclarado",
         "parameters": [
           {
@@ -4448,15 +4076,9 @@
           }
         ],
         "description": "Atualiza ou cria o telefone autodeclarado de um cidadão por CPF. Apenas o campo de telefone é atualizado (armazenado como pendente até verificado).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Atualizar telefone autodeclarado",
         "parameters": [
           {
@@ -4542,15 +4164,9 @@
           }
         ],
         "description": "Valida o código de verificação enviado para o número de telefone",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Validar verificação de telefone",
         "parameters": [
           {
@@ -4630,15 +4246,9 @@
           }
         ],
         "description": "Lista convites pending em que o CPF é o convidado.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Listar convites pendentes de veículo",
         "parameters": [
           {
@@ -4693,15 +4303,9 @@
           }
         ],
         "description": "Atualiza status do convite para accepted ou rejected (somente o convidado).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Aceitar ou recusar convite de veículo",
         "parameters": [
           {
@@ -4778,15 +4382,9 @@
           }
         ],
         "description": "Retorna veículos em que o CPF é proprietário ou condutor aceito, com role em cada item. Quando role=conductor, inclui conductor_id (id do vínculo aceito). brand_name/model_name são resolvidos do catálogo quando há brand_id/model_id e não há brand_other/model_other.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Listar veículos da carteira (mobilidade)",
         "parameters": [
           {
@@ -4854,15 +4452,9 @@
           }
         ],
         "description": "Cadastra um veículo para o CPF autenticado. Fluxo catálogo (brand_id+model_id), híbrido (brand_id + model_other sem model_id) ou Outro livre (brand_other/model_other+vehicle_type). URLs de foto devem ser HTTPS GCS. Se has_invoice=true, invoice_photo_url é obrigatória. Contato do dono (nome/telefone/e-mail) é enriquecido ao vivo via RMI a partir do owner_cpf — não enviar owner_* no body. registration_number é gerado pelo backend (formato RJ-E-XXXXXX).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Cadastrar veículo",
         "parameters": [
           {
@@ -4926,15 +4518,9 @@
           }
         ],
         "description": "Retorna o detalhe do veículo para proprietário ou condutor aceito (inclui invoice_photo_url, metadados de arquivos e registration_number). Quando role=conductor, inclui conductor_id (id do vínculo aceito). owner_name/owner_phone/owner_email são enriquecidos ao vivo via RMI a partir de owner_cpf. brand_name/model_name vêm do catálogo quando há brand_id/model_id e não há texto livre (*_other).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Obter detalhe do veículo",
         "parameters": [
           {
@@ -5000,15 +4586,9 @@
           }
         ],
         "description": "Soft-delete do veículo e revoga vínculos pending/accepted (somente proprietário).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Excluir veículo (soft delete)",
         "parameters": [
           {
@@ -5071,15 +4651,9 @@
           }
         ],
         "description": "Atualiza campos do veículo (somente proprietário). Em mudança de marca/modelo do catálogo, vehicle_type é rederivado do modelo. Para trocar para fluxo Outro (texto livre), envie brand_id/model_id como null (ou \"\") junto com brand_other/model_other e vehicle_type; campo omitido não altera o valor atual.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Atualizar veículo",
         "parameters": [
           {
@@ -5156,15 +4730,9 @@
           }
         ],
         "description": "Lista vínculos pending e accepted (somente proprietário). Pending devolve snapshot do convite; accepted enriquece nome/e-mail/celular ao vivo via RMI.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Listar condutores do veículo",
         "parameters": [
           {
@@ -5230,15 +4798,9 @@
           }
         ],
         "description": "Cria vínculo pending e enfileira e-mail de convite via notify_email do body (somente proprietário). name/phone são hints opcionais enquanto pending. Duplicata pending/accepted retorna 409.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Convidar condutor",
         "parameters": [
           {
@@ -5321,15 +4883,9 @@
           }
         ],
         "description": "Proprietário revoga pending/accepted; condutor aceito pode sair (self-leave).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Remover / revogar condutor",
         "parameters": [
           {
@@ -5401,15 +4957,9 @@
           }
         ],
         "description": "Recupera os dados da carteira do cidadão por CPF, incluindo informações de saúde e outros dados da carteira.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "citizen"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["citizen"],
         "summary": "Obter dados da carteira do cidadão",
         "parameters": [
           {
@@ -5471,15 +5021,9 @@
     "/cnaes": {
       "get": {
         "description": "Recupera a lista paginada de CNAEs (Classificação Nacional de Atividades Econômicas) com filtros opcionais",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "cnaes"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["cnaes"],
         "summary": "Listar CNAEs",
         "parameters": [
           {
@@ -5559,12 +5103,8 @@
     "/config/channels": {
       "get": {
         "description": "Obtém a lista de canais disponíveis para comunicação",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "config"
-        ],
+        "produces": ["application/json"],
+        "tags": ["config"],
         "summary": "Obter canais disponíveis",
         "responses": {
           "200": {
@@ -5582,12 +5122,8 @@
     "/config/opt-out-reasons": {
       "get": {
         "description": "Obtém a lista de motivos válidos para opt-out",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "config"
-        ],
+        "produces": ["application/json"],
+        "tags": ["config"],
         "summary": "Obter motivos de opt-out",
         "responses": {
           "200": {
@@ -5610,12 +5146,8 @@
           }
         ],
         "description": "Retorna a lista de cd_uas vinculados ao CPF na base de apoio. Acesso: CPF próprio, admin, ou service account com azp em TRUSTED_SERVICE_CLIENTS (app-go-api).",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "cpf-secretaria"
-        ],
+        "produces": ["application/json"],
+        "tags": ["cpf-secretaria"],
         "summary": "Consultar secretarias de um CPF",
         "parameters": [
           {
@@ -5663,15 +5195,9 @@
     "/departments": {
       "get": {
         "description": "Recupera a lista paginada de departamentos com filtros opcionais (hierarquia, nível, busca).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "departments"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["departments"],
         "summary": "Listar departamentos/unidades administrativas",
         "parameters": [
           {
@@ -5754,15 +5280,9 @@
     "/departments/{cd_ua}": {
       "get": {
         "description": "Recupera um departamento específico pelo código da UA (cd_ua).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "departments"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["departments"],
         "summary": "Obter departamento/unidade administrativa por ID",
         "parameters": [
           {
@@ -5804,12 +5324,8 @@
     "/health": {
       "get": {
         "description": "Verifica a saúde da API e suas dependências (MongoDB e Redis). Retorna status detalhado para cada serviço.",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "health"
-        ],
+        "produces": ["application/json"],
+        "tags": ["health"],
         "summary": "Verificação de saúde",
         "responses": {
           "200": {
@@ -5835,15 +5351,9 @@
           }
         ],
         "description": "Recupera informações detalhadas de uma entidade jurídica (pessoa jurídica) pelo CNPJ. O acesso é permitido para administradores ou se o CPF do JWT estiver como responsável ou sócio da entidade.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "legal-entity"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["legal-entity"],
         "summary": "Obter informações de uma entidade jurídica por CNPJ",
         "parameters": [
           {
@@ -5905,12 +5415,8 @@
     "/maintenance-request/{protocolo}": {
       "get": {
         "description": "Consulta pública dos chamados históricos do 1746/SGRC de um protocolo (um protocolo pode ter mais de um chamado; cada chamado expõe protocolos[]). Sem autenticação, ou com o JWT de outra pessoa, a resposta traz categoria, tipo, status, datas, bairro, andamentos públicos e loaded_at, e nunca CPF, descrição, logradouro nem número. Com um JWT do Keycloak de assinatura válida cujo preferred_username é o CPF do chamado, o chamado vem com titular = true, logradouro e descrição. Token inválido, expirado ou não verificável é tratado como anônimo. Ordenação obrigatória por data_inicio DESC.",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "maintenance-request"
-        ],
+        "produces": ["application/json"],
+        "tags": ["maintenance-request"],
         "summary": "Consultar chamado do 1746 (SGRC) por protocolo",
         "parameters": [
           {
@@ -5963,15 +5469,9 @@
           }
         ],
         "description": "Recupera a lista de memórias associadas ao telefone do cidadão.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "memory"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["memory"],
         "summary": "Obter memórias associadas ao número de telefone.",
         "parameters": [
           {
@@ -6031,15 +5531,9 @@
           }
         ],
         "description": "Atualiza uma única memória associada ao telefone do cidadão.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "memory"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["memory"],
         "summary": "Atualiza memória associada ao número de telefone.",
         "parameters": [
           {
@@ -6111,15 +5605,9 @@
           }
         ],
         "description": "Cria uma única memória associada ao telefone do cidadão.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "memory"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["memory"],
         "summary": "Cria memória associada ao número de telefone.",
         "parameters": [
           {
@@ -6193,15 +5681,9 @@
           }
         ],
         "description": "Recupera uma única memória associada ao telefone do cidadão.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "memory"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["memory"],
         "summary": "Obter memória associada ao número de telefone pelo nome.",
         "parameters": [
           {
@@ -6271,15 +5753,9 @@
           }
         ],
         "description": "Deleta uma única memória associada ao telefone do cidadão.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "memory"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["memory"],
         "summary": "Deleta memória associada ao número de telefone.",
         "parameters": [
           {
@@ -6343,12 +5819,8 @@
     "/metrics": {
       "get": {
         "description": "Expõe métricas Prometheus para monitoramento do sistema",
-        "produces": [
-          "text/plain"
-        ],
-        "tags": [
-          "metrics"
-        ],
+        "produces": ["text/plain"],
+        "tags": ["metrics"],
         "summary": "Métricas Prometheus",
         "responses": {
           "200": {
@@ -6374,15 +5846,9 @@
           }
         ],
         "description": "Para os agentes da SEOP (admin, superadmin, cadmicro:admin ou cadmicro:editor no Heimdall). Retorna os dados da pessoa e todos os equipamentos ativos vinculados ao CPF, como proprietário ou condutor aceito: identificação, URLs estáveis dos arquivos (a assinatura de leitura é feita pelo portal), condutores aceitos (se proprietário), proprietário (se condutor) e o alerta de número de série duplicado de cada equipamento. Cada consulta é registrada na auditoria.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Consultar pessoa e equipamentos (fiscalização SEOP)",
         "parameters": [
           {
@@ -6455,15 +5921,9 @@
           }
         ],
         "description": "Para os agentes da SEOP. Busca exata pelo número de série, normalizado (maiúsculas, só letras e dígitos: \"ab-123\" e \"AB123\" são o mesmo equipamento). Retorna todos os cadastros ativos com o proprietário, o histórico de cadastros excluídos e o nível de alerta de duplicidade (high, medium, info, none). O alerta é um indício a conferir (revenda sem baixa, erro de digitação ou possível furto), não uma prova. Número sem cadastro retorna 200 com a lista vazia. Cada consulta é registrada na auditoria.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Consultar equipamentos pelo número de série (fiscalização SEOP)",
         "parameters": [
           {
@@ -6530,15 +5990,9 @@
           }
         ],
         "description": "Catálogo de marcas para o formulário de mobilidade (seed Mongo). Sentinel \"Outro\" usa id estável brand_outro com is_other=true.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Listar marcas de veículos",
         "responses": {
           "200": {
@@ -6570,15 +6024,9 @@
           }
         ],
         "description": "Lista fixa de cores permitidas no formulário de mobilidade (fora do CSV de marcas/modelos).",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Listar cores de veículos",
         "responses": {
           "200": {
@@ -6610,15 +6058,9 @@
           }
         ],
         "description": "Modelos do catálogo filtrados por brand_id (obrigatório), incluindo vehicle_type. Sentinel \"Outro\" usa id estável model_outro com is_other=true.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "mobilidade"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["mobilidade"],
         "summary": "Listar modelos de veículos por marca",
         "parameters": [
           {
@@ -6660,15 +6102,9 @@
     "/notification-categories": {
       "get": {
         "description": "List all active notification categories",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-categories"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-categories"],
         "summary": "List notification categories",
         "responses": {
           "200": {
@@ -6694,12 +6130,8 @@
           }
         ],
         "description": "Verifica se um número de telefone está na whitelist beta (com cache)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "Beta Whitelist"
-        ],
+        "produces": ["application/json"],
+        "tags": ["Beta Whitelist"],
         "summary": "Verificar status beta",
         "parameters": [
           {
@@ -6752,15 +6184,9 @@
           }
         ],
         "description": "Vincula um número de telefone a um CPF sem definir opt-in",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Vincular telefone a CPF",
         "parameters": [
           {
@@ -6840,12 +6266,8 @@
           }
         ],
         "description": "Obtém informações do cidadão associado a um número de telefone",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Obter cidadão por telefone",
         "parameters": [
           {
@@ -6910,15 +6332,9 @@
           }
         ],
         "description": "Get notification preferences for a phone number including global and category opt-ins (synced with CPF). Admin only.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-preferences"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-preferences"],
         "summary": "Get phone notification preferences (admin only)",
         "parameters": [
           {
@@ -6975,15 +6391,9 @@
           }
         ],
         "description": "Update notification preferences for a phone number (synced with CPF preferences). Admin only.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-preferences"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-preferences"],
         "summary": "Update phone notification preferences (admin only)",
         "parameters": [
           {
@@ -7057,15 +6467,9 @@
           }
         ],
         "description": "Update opt-in preference for a single notification category for a phone number. Admin only.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "notification-preferences"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["notification-preferences"],
         "summary": "Update single category preference for phone (admin only)",
         "parameters": [
           {
@@ -7146,15 +6550,9 @@
           }
         ],
         "description": "Realiza opt-in para receber notificações do chatbot",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Realizar opt-in",
         "parameters": [
           {
@@ -7234,15 +6632,9 @@
           }
         ],
         "description": "Realiza opt-out para parar de receber notificações do chatbot",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Realizar opt-out",
         "parameters": [
           {
@@ -7322,15 +6714,9 @@
           }
         ],
         "description": "Coloca um número de telefone em quarentena (apenas administradores)",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Colocar telefone em quarentena",
         "parameters": [
           {
@@ -7393,12 +6779,8 @@
           }
         ],
         "description": "Libera um número de telefone da quarentena (apenas administradores)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Liberar telefone da quarentena",
         "parameters": [
           {
@@ -7469,15 +6851,9 @@
           }
         ],
         "description": "Rejeita um registro e bloqueia o mapeamento telefone-CPF",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Rejeitar registro",
         "parameters": [
           {
@@ -7551,12 +6927,8 @@
           }
         ],
         "description": "Obtém o status de um número de telefone (quarentena, CPF vinculado, opt-in/opt-out, etc.)",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Obter status do telefone",
         "parameters": [
           {
@@ -7615,15 +6987,9 @@
           }
         ],
         "description": "Valida um registro de usuário contra dados base do governo",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "phone"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["phone"],
         "summary": "Validar registro",
         "parameters": [
           {
@@ -7697,12 +7063,8 @@
           }
         ],
         "description": "Proxy GET /api/private/anonimizacao/{numeroSolicitacao}. 403 se não houver prova de posse: CPF no payload do Salesforce deve ser o do caller; se o upstream omitir CPF, só quem criou a solicitação neste API (POST anonimizar) consegue ler.",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "salesforce"
-        ],
+        "produces": ["application/json"],
+        "tags": ["salesforce"],
         "summary": "Consultar status de anonimização",
         "parameters": [
           {
@@ -7761,12 +7123,8 @@
           }
         ],
         "description": "Proxy para GET /api/private/chamados usando o JWT do usuário (Community User).",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "salesforce"
-        ],
+        "produces": ["application/json"],
+        "tags": ["salesforce"],
         "summary": "Listar chamados do cidadão",
         "responses": {
           "200": {
@@ -7804,12 +7162,8 @@
           }
         ],
         "description": "Proxy para GET /api/private/chamados/{protocolo}.",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "salesforce"
-        ],
+        "produces": ["application/json"],
+        "tags": ["salesforce"],
         "summary": "Detalhar chamado por protocolo",
         "parameters": [
           {
@@ -7862,12 +7216,8 @@
           }
         ],
         "description": "Proxy POST /api/private/cidadao/{cpf}/anonimizar (assíncrono). 202 enfileirado; 409 se já houver solicitação aberta. Em 202 e 409 o RMI associa numeroSolicitacao ao CPF autenticado para o polling.",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "salesforce"
-        ],
+        "produces": ["application/json"],
+        "tags": ["salesforce"],
         "summary": "Solicitar anonimização no Salesforce",
         "parameters": [
           {
@@ -7926,15 +7276,9 @@
           }
         ],
         "description": "Proxy PATCH /api/private/cidadao/{cpf}/consentimento com o JWT do usuário. categoria é picklist SF (ex. PREF_Lembrete_Pagamento). motivo obrigatório se acao=optout. Espelho no RMI grava só salesforce_consentimentos; não altera opt_in nem category_opt_ins.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "salesforce"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["salesforce"],
         "summary": "Atualizar consentimento no Salesforce",
         "parameters": [
           {
@@ -8005,12 +7349,8 @@
           }
         ],
         "description": "Proxy síncrono para GET /api/private/cidadao/{cpf}/exportar.",
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "salesforce"
-        ],
+        "produces": ["application/json"],
+        "tags": ["salesforce"],
         "summary": "Exportar dados pessoais (LGPD) do Salesforce",
         "parameters": [
           {
@@ -8069,15 +7409,9 @@
           }
         ],
         "description": "Valida formato e estrutura de endereços de email, retornando informações detalhadas sobre o endereço quando válido.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "validation"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["validation"],
         "summary": "Valida endereço de email",
         "parameters": [
           {
@@ -8132,15 +7466,9 @@
           }
         ],
         "description": "Valida DDI, DDD e número para qualquer telefone internacional.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "validation"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["validation"],
         "summary": "Valida número de telefone",
         "parameters": [
           {
@@ -8195,15 +7523,9 @@
           }
         ],
         "description": "JWT Keycloak com azp em SALESFORCE_WEBHOOK_CLIENTS. Body: cpf + evento (atualizacao default ou anonimizacao) + updatedAt opcional. Para atualizacao, dados é delta obrigatório (ausente=não alterar; null=limpar; \\\"\\\"=vazio). Para anonimizacao, dados é opcional e ignorado — o RMI limpa o espelho SF por inteiro (self_declared PII + salesforce_consentimentos; não altera citizens nem opt_in/category_opt_ins do RMI). nome/nomeSocial/dataNascimento no delta de atualizacao são ignorados. 202 com CPF mascarado; retry idempotente via updatedAt.",
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "tags": [
-          "salesforce"
-        ],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "tags": ["salesforce"],
         "summary": "Webhook Salesforce cidadão",
         "parameters": [
           {
@@ -8765,11 +8087,7 @@
       "properties": {
         "action": {
           "type": "string",
-          "enum": [
-            "matched",
-            "updated",
-            "created"
-          ],
+          "enum": ["matched", "updated", "created"],
           "example": "matched"
         },
         "cidadao": {
@@ -8779,9 +8097,7 @@
     },
     "handlers.CacheReadRequest": {
       "type": "object",
-      "required": [
-        "key"
-      ],
+      "required": ["key"],
       "properties": {
         "key": {
           "type": "string",
@@ -8807,9 +8123,7 @@
     "handlers.EmailValidationRequest": {
       "description": "Estrutura de entrada contendo o endereço de email a ser validado.",
       "type": "object",
-      "required": [
-        "email"
-      ],
+      "required": ["email"],
       "properties": {
         "email": {
           "description": "Endereço de email a ser validado.\nexample: \"usuario@exemplo.com\"",
@@ -8899,18 +8213,11 @@
         },
         "memory_type": {
           "type": "string",
-          "enum": [
-            "base",
-            "appended"
-          ]
+          "enum": ["base", "appended"]
         },
         "relevance": {
           "type": "string",
-          "enum": [
-            "low",
-            "medium",
-            "high"
-          ]
+          "enum": ["low", "medium", "high"]
         },
         "updated_at": {
           "type": "string"
@@ -8923,9 +8230,7 @@
     "handlers.PhoneValidationRequest": {
       "description": "Estrutura de entrada contendo o número de telefone a ser validado.",
       "type": "object",
-      "required": [
-        "phone"
-      ],
+      "required": ["phone"],
       "properties": {
         "phone": {
           "description": "Número de telefone em formato internacional ou nacional.\nexample: \"+55 11 99988-7766\"",
@@ -9081,10 +8386,7 @@
         },
         "evento": {
           "type": "string",
-          "enum": [
-            "atualizacao",
-            "anonimizacao"
-          ],
+          "enum": ["atualizacao", "anonimizacao"],
           "example": "atualizacao"
         },
         "updatedAt": {
@@ -9199,9 +8501,7 @@
     },
     "models.AddCPFSecretariaRequest": {
       "type": "object",
-      "required": [
-        "cd_ua"
-      ],
+      "required": ["cd_ua"],
       "properties": {
         "cd_ua": {
           "type": "string"
@@ -9235,10 +8535,7 @@
     },
     "models.AvatarRequest": {
       "type": "object",
-      "required": [
-        "name",
-        "url"
-      ],
+      "required": ["name", "url"],
       "properties": {
         "name": {
           "type": "string",
@@ -9312,9 +8609,7 @@
     },
     "models.BetaGroupRequest": {
       "type": "object",
-      "required": [
-        "name"
-      ],
+      "required": ["name"],
       "properties": {
         "name": {
           "type": "string"
@@ -9357,9 +8652,7 @@
     },
     "models.BetaWhitelistBulkRemoveRequest": {
       "type": "object",
-      "required": [
-        "phone_numbers"
-      ],
+      "required": ["phone_numbers"],
       "properties": {
         "phone_numbers": {
           "type": "array",
@@ -9371,10 +8664,7 @@
     },
     "models.BetaWhitelistBulkRequest": {
       "type": "object",
-      "required": [
-        "group_id",
-        "phone_numbers"
-      ],
+      "required": ["group_id", "phone_numbers"],
       "properties": {
         "group_id": {
           "type": "string"
@@ -9406,11 +8696,7 @@
     },
     "models.BetaWhitelistMoveRequest": {
       "type": "object",
-      "required": [
-        "from_group_id",
-        "phone_numbers",
-        "to_group_id"
-      ],
+      "required": ["from_group_id", "phone_numbers", "to_group_id"],
       "properties": {
         "from_group_id": {
           "type": "string"
@@ -9428,9 +8714,7 @@
     },
     "models.BetaWhitelistRequest": {
       "type": "object",
-      "required": [
-        "group_id"
-      ],
+      "required": ["group_id"],
       "properties": {
         "group_id": {
           "type": "string"
@@ -9456,10 +8740,7 @@
     },
     "models.BindRequest": {
       "type": "object",
-      "required": [
-        "channel",
-        "cpf"
-      ],
+      "required": ["channel", "cpf"],
       "properties": {
         "channel": {
           "type": "string"
@@ -9778,12 +9059,7 @@
     },
     "models.ConductorStatus": {
       "type": "string",
-      "enum": [
-        "pending",
-        "accepted",
-        "rejected",
-        "revoked"
-      ],
+      "enum": ["pending", "accepted", "rejected", "revoked"],
       "x-enum-varnames": [
         "ConductorStatusPending",
         "ConductorStatusAccepted",
@@ -9804,11 +9080,7 @@
     },
     "models.CreateNotificationCategoryRequest": {
       "type": "object",
-      "required": [
-        "description",
-        "id",
-        "name"
-      ],
+      "required": ["description", "id", "name"],
       "properties": {
         "active": {
           "type": "boolean"
@@ -10187,12 +9459,7 @@
           "type": "integer"
         },
         "level": {
-          "enum": [
-            "high",
-            "medium",
-            "info",
-            "none"
-          ],
+          "enum": ["high", "medium", "info", "none"],
           "allOf": [
             {
               "$ref": "#/definitions/models.InspectionSerialAlertLevel"
@@ -10211,12 +9478,7 @@
           "type": "integer"
         },
         "level": {
-          "enum": [
-            "high",
-            "medium",
-            "info",
-            "none"
-          ],
+          "enum": ["high", "medium", "info", "none"],
           "allOf": [
             {
               "$ref": "#/definitions/models.InspectionSerialAlertLevel"
@@ -10231,12 +9493,7 @@
     },
     "models.InspectionSerialAlertLevel": {
       "type": "string",
-      "enum": [
-        "high",
-        "medium",
-        "info",
-        "none"
-      ],
+      "enum": ["high", "medium", "info", "none"],
       "x-enum-varnames": [
         "InspectionAlertHigh",
         "InspectionAlertMedium",
@@ -10394,10 +9651,7 @@
     },
     "models.InvitationResponseStatus": {
       "type": "string",
-      "enum": [
-        "accepted",
-        "rejected"
-      ],
+      "enum": ["accepted", "rejected"],
       "x-enum-varnames": [
         "InvitationResponseAccepted",
         "InvitationResponseRejected"
@@ -10405,10 +9659,7 @@
     },
     "models.InviteConductorRequest": {
       "type": "object",
-      "required": [
-        "cpf",
-        "email"
-      ],
+      "required": ["cpf", "email"],
       "properties": {
         "cpf": {
           "description": "CPF must be exactly 11 digits (no punctuation), matching RMI/JWT form.",
@@ -10428,13 +9679,7 @@
     },
     "models.InviteEmailStatus": {
       "type": "string",
-      "enum": [
-        "pending",
-        "queued",
-        "sent",
-        "failed",
-        "skipped"
-      ],
+      "enum": ["pending", "queued", "sent", "failed", "skipped"],
       "x-enum-varnames": [
         "InviteEmailStatusPending",
         "InviteEmailStatusQueued",
@@ -10799,10 +10044,7 @@
     },
     "models.OptInRequest": {
       "type": "object",
-      "required": [
-        "channel",
-        "cpf"
-      ],
+      "required": ["channel", "cpf"],
       "properties": {
         "channel": {
           "type": "string"
@@ -10828,10 +10070,7 @@
     },
     "models.OptOutRequest": {
       "type": "object",
-      "required": [
-        "channel",
-        "reason"
-      ],
+      "required": ["channel", "reason"],
       "properties": {
         "channel": {
           "type": "string"
@@ -11152,10 +10391,7 @@
         },
         "sexo_sigla": {
           "type": "string",
-          "enum": [
-            "M",
-            "F"
-          ]
+          "enum": ["M", "F"]
         }
       }
     },
@@ -11214,10 +10450,7 @@
         },
         "sexo_sigla": {
           "type": "string",
-          "enum": [
-            "M",
-            "F"
-          ]
+          "enum": ["M", "F"]
         }
       }
     },
@@ -11304,11 +10537,7 @@
     },
     "models.PhoneVerificationValidateRequest": {
       "type": "object",
-      "required": [
-        "code",
-        "ddi",
-        "valor"
-      ],
+      "required": ["code", "ddi", "valor"],
       "properties": {
         "code": {
           "type": "string"
@@ -11530,11 +10759,7 @@
     },
     "models.RejectRegistrationRequest": {
       "type": "object",
-      "required": [
-        "channel",
-        "cpf",
-        "reason"
-      ],
+      "required": ["channel", "cpf", "reason"],
       "properties": {
         "channel": {
           "type": "string"
@@ -11557,9 +10782,7 @@
     },
     "models.RespondInvitationRequest": {
       "type": "object",
-      "required": [
-        "status"
-      ],
+      "required": ["status"],
       "properties": {
         "status": {
           "description": "Status must be accepted or rejected (pending/revoked are rejected with 400).",
@@ -11649,9 +10872,7 @@
     },
     "models.SelfDeclaredDeficienciaInput": {
       "type": "object",
-      "required": [
-        "valor"
-      ],
+      "required": ["valor"],
       "properties": {
         "valor": {
           "type": "string"
@@ -11660,9 +10881,7 @@
     },
     "models.SelfDeclaredEmailInput": {
       "type": "object",
-      "required": [
-        "valor"
-      ],
+      "required": ["valor"],
       "properties": {
         "valor": {
           "type": "string"
@@ -11671,9 +10890,7 @@
     },
     "models.SelfDeclaredEscolaridadeInput": {
       "type": "object",
-      "required": [
-        "valor"
-      ],
+      "required": ["valor"],
       "properties": {
         "valor": {
           "type": "string"
@@ -11682,9 +10899,7 @@
     },
     "models.SelfDeclaredGeneroInput": {
       "type": "object",
-      "required": [
-        "valor"
-      ],
+      "required": ["valor"],
       "properties": {
         "valor": {
           "type": "string"
@@ -11693,9 +10908,7 @@
     },
     "models.SelfDeclaredNomeExibicaoInput": {
       "type": "object",
-      "required": [
-        "valor"
-      ],
+      "required": ["valor"],
       "properties": {
         "valor": {
           "type": "string"
@@ -11704,10 +10917,7 @@
     },
     "models.SelfDeclaredPhoneInput": {
       "type": "object",
-      "required": [
-        "ddi",
-        "valor"
-      ],
+      "required": ["ddi", "valor"],
       "properties": {
         "ddd": {
           "description": "DDD é obrigatório somente quando o DDI é 55 (Brasil)",
@@ -11723,9 +10933,7 @@
     },
     "models.SelfDeclaredRacaInput": {
       "type": "object",
-      "required": [
-        "valor"
-      ],
+      "required": ["valor"],
       "properties": {
         "valor": {
           "type": "string"
@@ -11734,9 +10942,7 @@
     },
     "models.SelfDeclaredRendaFamiliarInput": {
       "type": "object",
-      "required": [
-        "valor"
-      ],
+      "required": ["valor"],
       "properties": {
         "valor": {
           "type": "string"
@@ -11830,9 +11036,7 @@
     },
     "models.UpdateCategoryPreferenceRequest": {
       "type": "object",
-      "required": [
-        "channel"
-      ],
+      "required": ["channel"],
       "properties": {
         "channel": {
           "type": "string"
@@ -11867,9 +11071,7 @@
     },
     "models.UpdateNotificationPreferencesRequest": {
       "type": "object",
-      "required": [
-        "channel"
-      ],
+      "required": ["channel"],
       "properties": {
         "category_opt_ins": {
           "type": "object",
@@ -11909,9 +11111,7 @@
     },
     "models.UserConfigOptInResponse": {
       "type": "object",
-      "required": [
-        "opt_in"
-      ],
+      "required": ["opt_in"],
       "properties": {
         "category_opt_ins": {
           "type": "object",
@@ -11934,12 +11134,7 @@
     },
     "models.ValidateRegistrationRequest": {
       "type": "object",
-      "required": [
-        "birth_date",
-        "channel",
-        "cpf",
-        "name"
-      ],
+      "required": ["birth_date", "channel", "cpf", "name"],
       "properties": {
         "birth_date": {
           "type": "string"
@@ -11999,9 +11194,7 @@
     },
     "models.VehicleBrandCreateRequest": {
       "type": "object",
-      "required": [
-        "name"
-      ],
+      "required": ["name"],
       "properties": {
         "name": {
           "type": "string",
@@ -12011,9 +11204,7 @@
     },
     "models.VehicleBrandUpdateRequest": {
       "type": "object",
-      "required": [
-        "name"
-      ],
+      "required": ["name"],
       "properties": {
         "name": {
           "type": "string",
@@ -12040,11 +11231,7 @@
           "items": {
             "type": "string"
           },
-          "example": [
-            "Amarelo",
-            "Azul",
-            "Preto"
-          ]
+          "example": ["Amarelo", "Azul", "Preto"]
         }
       }
     },
@@ -12430,11 +11617,7 @@
     },
     "models.VehicleModelCreateRequest": {
       "type": "object",
-      "required": [
-        "brand_id",
-        "name",
-        "vehicle_type"
-      ],
+      "required": ["brand_id", "name", "vehicle_type"],
       "properties": {
         "brand_id": {
           "type": "string",
@@ -12481,22 +11664,12 @@
     },
     "models.VehicleRole": {
       "type": "string",
-      "enum": [
-        "owner",
-        "conductor"
-      ],
-      "x-enum-varnames": [
-        "VehicleRoleOwner",
-        "VehicleRoleConductor"
-      ]
+      "enum": ["owner", "conductor"],
+      "x-enum-varnames": ["VehicleRoleOwner", "VehicleRoleConductor"]
     },
     "models.VehicleType": {
       "type": "string",
-      "enum": [
-        "bicicleta_eletrica",
-        "autopropelido",
-        "ciclomotor"
-      ],
+      "enum": ["bicicleta_eletrica", "autopropelido", "ciclomotor"],
       "x-enum-varnames": [
         "VehicleTypeBicicletaEletrica",
         "VehicleTypeAutopropelido",
