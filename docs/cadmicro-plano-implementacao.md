@@ -272,6 +272,7 @@ Referência de estrutura: `gorio/banco-curriculos`. Projetar para 360 px de larg
    - A CSP já libera `https://storage.googleapis.com` em `img-src`. Não precisa mudar `src/lib/csp.ts`.
 7. **Hook `src/hooks/use-cadmicro.ts`**
    - Chaves de query (`all`, `pessoa(cpf)`, `serie(serial)`), `enabled` só com CPF válido ou série válida e busca confirmada, retry só para erro de rede ou 5xx (uma vez), como em `use-banco-curriculos.ts`.
+   - **Cache (revisado):** `queryOptions` por consulta (`pessoaQueryOptions`, `serieQueryOptions`) com `skipToken` em vez de `enabled`; pessoa 10 min, série 2 min (`gcTime` igual ao `staleTime`); 404 "sem equipamento" como dado em cache; "Pesquisar" repetido usa o cache (`fetchQuery`); imagem com erro só renova as URLs com os dados a partir de 12 min. Detalhe e proibições (sem cache de servidor, sem persistência, sem pré-busca) em `docs/agents/04-domains.md`.
    - "Ver mais" abre o detalhe a partir do cache da mesma query `pessoa(cpf)`, sem nova chamada.
 8. Seguir `docs/agents/05-code-style.md`: shadcn, Tailwind com tokens do `globals.css`, ícones Lucide, sem CSS inline. Validar a 360 px e no Lighthouse em modo mobile (alvos de toque, contraste e CLS). O menu lateral já vira um `Sheet` abaixo de `lg`.
 

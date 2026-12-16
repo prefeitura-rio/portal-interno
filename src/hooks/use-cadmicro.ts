@@ -1,7 +1,13 @@
 'use client'
 
 import {
+  PESSOA_STALE_TIME_MS,
+  SERIE_STALE_TIME_MS,
+  devePedirNovasUrls,
+} from '@/lib/cadmicro-cache'
+import {
   MENSAGEM_ERRO_GENERICO,
+  MENSAGEM_PESSOA_NAO_ENCONTRADA,
   MENSAGEM_SEM_CONEXAO,
   mensagemDeErroDaConsulta,
 } from '@/lib/cadmicro-format'
@@ -12,20 +18,8 @@ import {
   shouldRetryCadmicroQuery,
 } from '@/lib/cadmicro-params'
 import type { CadmicroPessoa, CadmicroSerie } from '@/types/cadmicro'
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query'
 import { useCallback, useRef } from 'react'
-
-/**
- * As URLs de arquivo vêm assinadas por 15 minutos. O `staleTime` (e o `gcTime`,
- * para o cache não sobreviver à assinatura) fica abaixo disso: "Ver mais" abre
- * o detalhe a partir do cache da mesma consulta, sem nova chamada, e o cache
- * nunca devolve uma URL já vencida.
- */
-const PESSOA_STALE_TIME_MS = 10 * 60 * 1000
-const SERIE_STALE_TIME_MS = 60 * 1000
-
-/** Intervalo mínimo entre duas renovações das URLs assinadas. */
-const RENOVACAO_INTERVALO_MS = 60 * 1000
 
 interface CadmicroFetchError extends Error {
   status: number | null
@@ -95,60 +89,107 @@ function retryCadmicro(failureCount: number, error: unknown): boolean {
 }
 
 /**
- * Pessoa e equipamentos de um CPF. Só consulta com CPF completo e válido (com
- * ou sem máscara); sem isso a consulta fica parada, sem chamar a API.
+ * Pessoa com equipamentos, ou `null` quando o CPF não tem equipamento ativo
+ * (404 do BFF). O 404 é uma resposta válida, não uma falha: como dado ele fica
+ * em cache e voltar à tela não repete a consulta (uma consulta com erro nunca
+ * é "fresca" para o TanStack Query). O 404 da flag desligada, que tem outra
+ * mensagem, continua sendo erro.
  */
-export function useCadmicroPessoa(cpf: string | null | undefined) {
-  const digits = parseCpf(cpf)
+async function fetchPessoa(
+  cpf: string,
+  signal: AbortSignal
+): Promise<CadmicroPessoa | null> {
+  try {
+    return await fetchCadmicro<CadmicroPessoa>(
+      `/api/cadmicro/pessoas/${encodeURIComponent(cpf)}`,
+      signal
+    )
+  } catch (error) {
+    if (
+      getCadmicroErrorStatus(error) === 404 &&
+      getCadmicroErrorMessage(error) === MENSAGEM_PESSOA_NAO_ENCONTRADA
+    ) {
+      return null
+    }
+    throw error
+  }
+}
 
-  const query = useQuery({
+/**
+ * Opções da consulta por CPF, compartilhadas por quem lê (`useQuery`) e por
+ * quem precisa buscar fora de um componente (`queryClient.fetchQuery`), para
+ * a chave e os tempos terem uma só definição. Com um CPF que não seja completo
+ * e válido a consulta fica parada (`skipToken`), sem chamar a API.
+ *
+ * `gcTime` igual ao `staleTime`: o dado traz URLs assinadas por 15 min, e o
+ * cache não pode guardá-lo (sem ninguém usando) além do que vale.
+ */
+export function pessoaQueryOptions(cpf: string | null | undefined) {
+  const digits = parseCpf(cpf)
+  return queryOptions({
     queryKey: cadmicroKeys.pessoa(digits ?? ''),
-    queryFn: ({ signal }) =>
-      fetchCadmicro<CadmicroPessoa>(
-        `/api/cadmicro/pessoas/${encodeURIComponent(digits ?? '')}`,
-        signal
-      ),
-    enabled: digits !== null,
+    queryFn: digits ? ({ signal }) => fetchPessoa(digits, signal) : skipToken,
     staleTime: PESSOA_STALE_TIME_MS,
     gcTime: PESSOA_STALE_TIME_MS,
     retry: retryCadmicro,
   })
-
-  const { refetch } = query
-  const ultimaRenovacao = useRef(0)
-
-  /**
-   * Refaz a consulta para renovar as URLs assinadas (uma imagem deu erro de
-   * carga, em geral porque a assinatura venceu com a página aberta). Cada
-   * consulta é uma leitura na auditoria do RMI e um GCS que recusa sempre faria
-   * um laço: no máximo uma renovação por minuto.
-   */
-  const renovarArquivos = useCallback(() => {
-    const agora = Date.now()
-    if (agora - ultimaRenovacao.current < RENOVACAO_INTERVALO_MS) return
-    ultimaRenovacao.current = agora
-    void refetch()
-  }, [refetch])
-
-  return { ...query, cpfValido: digits !== null, renovarArquivos }
 }
 
 /**
- * Cadastros de um nº de série. Só consulta com um número válido (4 a 40
- * caracteres: letras, dígitos e hífen); sem isso fica parada.
+ * Opções da consulta por nº de série (4 a 40 caracteres: letras, dígitos e
+ * hífen). A chave usa a forma normalizada, a mesma do RMI: "ab-123" e "AB123"
+ * são uma consulta só. Sem número válido a consulta fica parada.
  */
-export function useCadmicroSerie(serial: string | null | undefined) {
+export function serieQueryOptions(serial: string | null | undefined) {
   const valid = parseSerialNumber(serial)
-
-  return useQuery({
+  return queryOptions({
     queryKey: cadmicroKeys.serie(valid ?? ''),
-    queryFn: ({ signal }) =>
-      fetchCadmicro<CadmicroSerie>(
-        `/api/cadmicro/equipamentos?serie=${encodeURIComponent(valid ?? '')}`,
-        signal
-      ),
-    enabled: valid !== null,
+    queryFn: valid
+      ? ({ signal }) =>
+          fetchCadmicro<CadmicroSerie>(
+            `/api/cadmicro/equipamentos?serie=${encodeURIComponent(valid)}`,
+            signal
+          )
+      : skipToken,
     staleTime: SERIE_STALE_TIME_MS,
+    gcTime: SERIE_STALE_TIME_MS,
     retry: retryCadmicro,
   })
+}
+
+/** Pessoa e equipamentos de um CPF (`data` é `null` se não tem equipamento). */
+export function useCadmicroPessoa(cpf: string | null | undefined) {
+  const query = useQuery(pessoaQueryOptions(cpf))
+  const { refetch, dataUpdatedAt } = query
+  const ultimaRenovacao = useRef(0)
+
+  /**
+   * Uma imagem não carregou. Só refaz a consulta (e então só uma vez por
+   * minuto) se os dados já têm idade para a assinatura ter vencido; senão a
+   * falha é do arquivo, e repetir a consulta só somaria uma leitura na
+   * auditoria. `cancelRefetch: false` aproveita uma busca já em andamento em
+   * vez de cancelá-la e recomeçar, o que as várias imagens que falham juntas
+   * fariam.
+   */
+  const renovarArquivos = useCallback(() => {
+    const agora = Date.now()
+    if (
+      !devePedirNovasUrls({
+        dataUpdatedAt,
+        ultimaRenovacao: ultimaRenovacao.current,
+        agora,
+      })
+    ) {
+      return
+    }
+    ultimaRenovacao.current = agora
+    void refetch({ cancelRefetch: false })
+  }, [refetch, dataUpdatedAt])
+
+  return { ...query, cpfValido: parseCpf(cpf) !== null, renovarArquivos }
+}
+
+/** Cadastros de um nº de série. */
+export function useCadmicroSerie(serial: string | null | undefined) {
+  return useQuery(serieQueryOptions(serial))
 }

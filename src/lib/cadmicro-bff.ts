@@ -7,6 +7,7 @@
  * URL ou corpo de resposta: os logs levam mensagem fixa e, no máximo, o status
  * ou o nome do erro.
  */
+import { MENSAGEM_PESSOA_NAO_ENCONTRADA } from '@/lib/cadmicro-format'
 import { NextResponse } from 'next/server'
 
 /** Tempo máximo de espera pelo RMI (o RMI tem 5 s; aqui sobra folga). */
@@ -18,7 +19,7 @@ export const CADMICRO_MESSAGES = {
   invalidSerial: 'Número de série inválido.',
   sessionExpired: 'Sessão expirada. Entre novamente.',
   forbidden: 'Você não tem permissão para consultar o CadMicro.',
-  personNotFound: 'Pessoa não encontrada ou sem equipamento.',
+  personNotFound: MENSAGEM_PESSOA_NAO_ENCONTRADA,
   unavailable:
     'Serviço de autorização indisponível. Tente de novo em instantes.',
   timeout: 'A consulta demorou demais. Tente de novo.',

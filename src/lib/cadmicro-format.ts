@@ -12,6 +12,10 @@ import type {
 
 export const NAO_INFORMADO = 'Não informado'
 
+/** Texto do BFF (404) quando a pessoa não tem equipamento ativo. */
+export const MENSAGEM_PESSOA_NAO_ENCONTRADA =
+  'Pessoa não encontrada ou sem equipamento.'
+
 export const CADMICRO_VEHICLE_TYPE_LABELS: Readonly<
   Record<CadmicroVehicleType, string>
 > = {

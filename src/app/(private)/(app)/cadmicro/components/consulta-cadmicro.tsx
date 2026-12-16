@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { cadmicroKeys } from '@/hooks/use-cadmicro'
+import { pessoaQueryOptions, serieQueryOptions } from '@/hooks/use-cadmicro'
 import {
   CADMICRO_MODOS,
   CADMICRO_SERIAL_MAX_LENGTH,
@@ -73,10 +73,9 @@ export function ConsultaCadmicro() {
     }
     setCpfErro(null)
     if (digits === cpfConfirmado) {
-      // Mesma busca de novo: o agente quer o dado atual (e uma nova leitura)
-      void queryClient.invalidateQueries({
-        queryKey: cadmicroKeys.pessoa(digits),
-      })
+      // Mesma busca de novo: usa o cache enquanto vale e só então atualiza
+      // (cada consulta ao RMI é uma leitura na auditoria)
+      void queryClient.fetchQuery(pessoaQueryOptions(digits)).catch(() => {})
       return
     }
     void setParams({ modo: 'cpf', cpf: digits }, { history: 'push' })
@@ -97,9 +96,7 @@ export function ConsultaCadmicro() {
     }
     setSerieErro(null)
     if (serial === serieConfirmada) {
-      void queryClient.invalidateQueries({
-        queryKey: cadmicroKeys.serie(serial),
-      })
+      void queryClient.fetchQuery(serieQueryOptions(serial)).catch(() => {})
       return
     }
     void setParams({ modo: 'serie', serie: serial }, { history: 'push' })

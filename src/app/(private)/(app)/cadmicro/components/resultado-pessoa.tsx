@@ -17,6 +17,7 @@ import {
 } from '@/hooks/use-cadmicro'
 import {
   CADMICRO_ROLE_LABELS,
+  MENSAGEM_PESSOA_NAO_ENCONTRADA,
   contagemDeResultados,
   nomeDoContato,
   resumoDoEquipamento,
@@ -43,16 +44,6 @@ export function ResultadoPessoa({ cpf }: ResultadoPessoaProps) {
   if (error) {
     const status = getCadmicroErrorStatus(error)
     const message = getCadmicroErrorMessage(error)
-    if (status === 404) {
-      return (
-        <div className="space-y-3" role="status">
-          <p className="text-sm text-muted-foreground">
-            {contagemDeResultados(0)}
-          </p>
-          <SemResultado>{message}</SemResultado>
-        </div>
-      )
-    }
     const repetivel = status === null || status >= 500
     return (
       <ErroDaConsulta
@@ -62,7 +53,19 @@ export function ResultadoPessoa({ cpf }: ResultadoPessoaProps) {
     )
   }
 
-  if (!data) return null
+  if (data === undefined) return null
+
+  // 404 do BFF: o CPF não tem equipamento ativo (resposta válida, em cache)
+  if (data === null) {
+    return (
+      <div className="space-y-3" role="status">
+        <p className="text-sm text-muted-foreground">
+          {contagemDeResultados(0)}
+        </p>
+        <SemResultado>{MENSAGEM_PESSOA_NAO_ENCONTRADA}</SemResultado>
+      </div>
+    )
+  }
 
   const vehicles = data.vehicles
 

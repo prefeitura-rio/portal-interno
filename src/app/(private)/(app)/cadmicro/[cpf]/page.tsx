@@ -17,6 +17,7 @@ import {
   useCadmicroPessoa,
 } from '@/hooks/use-cadmicro'
 import {
+  MENSAGEM_PESSOA_NAO_ENCONTRADA,
   hrefDaBuscaPorCpf,
   idDoEquipamento,
   nomeDoContato,
@@ -108,6 +109,8 @@ export default function CadmicroDetalhePage({
           </div>
         ) : error ? (
           <Indisponivel message={getCadmicroErrorMessage(error)} />
+        ) : data === null ? (
+          <Indisponivel message={MENSAGEM_PESSOA_NAO_ENCONTRADA} />
         ) : data ? (
           <div className="space-y-6">
             <h2 className="break-words text-2xl font-bold tracking-tight">
