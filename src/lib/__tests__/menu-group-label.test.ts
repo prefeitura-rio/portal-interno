@@ -11,6 +11,7 @@ const SRC_ROOT = new URL('../../', import.meta.url)
 // Ícones do Lucide viram componentes vazios: o teste só olha a estrutura do menu
 const LUCIDE_STUB = `data:text/javascript,${encodeURIComponent(
   [
+    'Bike',
     'Briefcase',
     'FileUser',
     'FolderKanban',
@@ -42,8 +43,38 @@ const { getMenuList, getFilteredMenuList } = await import('../menu-list.ts')
 
 // DEV-644: o menu recebe as flags de runtime do servidor. Os testes de antes da
 // flag descrevem o menu com a Dashboard de Capacitações ligada.
-const FLAGS_ON = { coursesDashboard: true }
-const FLAGS_OFF = { coursesDashboard: false }
+const FLAGS_ON = { coursesDashboard: true, cadmicro: false }
+const FLAGS_OFF = { coursesDashboard: false, cadmicro: false }
+// CadMicro: a flag liga o grupo "CadMicro" e só ele
+const FLAGS_CADMICRO_ON = { coursesDashboard: true, cadmicro: true }
+
+// Todo item do menu que leva a uma página, em qualquer nível de submenu
+function itemsWithHref(menu: ReturnType<typeof getMenuList>) {
+  const found: { href: string; label: string; allowedRoles?: string[] }[] = []
+  const visit = (item: {
+    href?: string
+    label: string
+    allowedRoles?: string[]
+    submenus?: unknown[]
+  }) => {
+    if (item.href) {
+      found.push({
+        href: item.href,
+        label: item.label,
+        allowedRoles: item.allowedRoles,
+      })
+    }
+    for (const child of (item.submenus ?? []) as (typeof item)[]) {
+      visit(child)
+    }
+  }
+  for (const group of menu) {
+    for (const item of group.menus) {
+      visit(item)
+    }
+  }
+  return found
+}
 
 function groupOf(menu: ReturnType<typeof getMenuList>, label: string) {
   return menu.find(group => group.menus.some(item => item.label === label))
@@ -182,7 +213,7 @@ describe('menu lateral: flag de runtime da Dashboard de Capacitações (DEV-644)
   })
 
   test('flag desligada: o resto do menu fica igual ao da flag ligada', () => {
-    const withoutDashboard = (flags: { coursesDashboard: boolean }) =>
+    const withoutDashboard = (flags: typeof FLAGS_ON) =>
       JSON.stringify(
         getFilteredMenuList('/', ['admin'], flags).map(group => ({
           ...group,
@@ -225,34 +256,6 @@ describe('menu lateral: Minha conta (DEV-1074)', () => {
         .find(group => group.groupLabel === groupLabel)
         ?.menus.map(item => item.label) ?? []
     )
-  }
-
-  // Todo item do menu que leva a uma página, em qualquer nível de submenu
-  function itemsWithHref(menu: MenuList) {
-    const found: { href: string; label: string; allowedRoles?: string[] }[] = []
-    const visit = (item: {
-      href?: string
-      label: string
-      allowedRoles?: string[]
-      submenus?: unknown[]
-    }) => {
-      if (item.href) {
-        found.push({
-          href: item.href,
-          label: item.label,
-          allowedRoles: item.allowedRoles,
-        })
-      }
-      for (const child of (item.submenus ?? []) as (typeof item)[]) {
-        visit(child)
-      }
-    }
-    for (const group of menu) {
-      for (const item of group.menus) {
-        visit(item)
-      }
-    }
-    return found
   }
 
   test('os papéis do Banco de currículos veem "Minha conta" no grupo Configurações', () => {
@@ -352,6 +355,104 @@ describe('menu lateral: Minha conta (DEV-1074)', () => {
         labelsOf(filtered, 'Configurações'),
         ['Minha conta'],
         role
+      )
+    }
+  })
+})
+
+describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
+  const CADMICRO_HREF = '/cadmicro'
+
+  test('flag desligada: o grupo CadMicro não existe, para nenhum papel', () => {
+    assert.equal(
+      getMenuList('/', FLAGS_ON).some(group => group.groupLabel === 'CadMicro'),
+      false
+    )
+    for (const role of ['admin', 'superadmin', 'cadmicro:editor']) {
+      const hrefs = itemsWithHref(getFilteredMenuList('/', [role], FLAGS_ON))
+      assert.equal(
+        hrefs.some(item => item.href === CADMICRO_HREF),
+        false,
+        role
+      )
+    }
+  })
+
+  test('flag ligada: o grupo CadMicro vem entre Serviços municipais e Acesso restrito', () => {
+    const labels = getMenuList('/', FLAGS_CADMICRO_ON).map(
+      group => group.groupLabel
+    )
+    assert.deepEqual(labels, [
+      '',
+      'Oportunidades Cariocas',
+      'Serviços municipais',
+      'CadMicro',
+      'Acesso restrito',
+      'Configurações',
+    ])
+  })
+
+  test('flag ligada: o item "Consulta de cadastro" aponta para /cadmicro', () => {
+    const item = itemsWithHref(getMenuList('/', FLAGS_CADMICRO_ON)).find(
+      entry => entry.href === CADMICRO_HREF
+    )
+    assert.ok(item)
+    assert.equal(item.label, 'Consulta de cadastro')
+  })
+
+  test('flag ligada: os papéis cadmicro:* veem só Dashboard, o módulo e Minha conta', () => {
+    for (const role of ['cadmicro:admin', 'cadmicro:editor']) {
+      const filtered = getFilteredMenuList('/', [role], FLAGS_CADMICRO_ON)
+      assert.deepEqual(
+        filtered.map(group => ({
+          group: group.groupLabel,
+          items: group.menus.map(item => item.label),
+        })),
+        [
+          { group: '', items: ['Dashboard'] },
+          { group: 'CadMicro', items: ['Consulta de cadastro'] },
+          { group: 'Configurações', items: ['Minha conta'] },
+        ],
+        role
+      )
+    }
+  })
+
+  test('flag ligada: admin e superadmin veem o item; papéis de outros módulos não', () => {
+    for (const role of ['admin', 'superadmin']) {
+      const hrefs = itemsWithHref(
+        getFilteredMenuList('/', [role], FLAGS_CADMICRO_ON)
+      )
+      assert.ok(
+        hrefs.some(item => item.href === CADMICRO_HREF),
+        role
+      )
+    }
+    for (const role of [
+      'go:admin',
+      'go:curriculos:admin',
+      'busca:services:editor',
+      'go:empregabilidade:admin',
+    ]) {
+      const hrefs = itemsWithHref(
+        getFilteredMenuList('/', [role], FLAGS_CADMICRO_ON)
+      )
+      assert.equal(
+        hrefs.some(item => item.href === CADMICRO_HREF),
+        false,
+        role
+      )
+    }
+  })
+
+  test('com a flag ligada, todo item com página ainda tem os papéis da regra da rota', async () => {
+    const { getAllowedRoles } = await import('../route-permissions.ts')
+    const sorted = (roles?: readonly string[]) => [...(roles ?? [])].sort()
+    for (const item of itemsWithHref(getMenuList('/', FLAGS_CADMICRO_ON))) {
+      assert.deepEqual(
+        sorted(item.allowedRoles),
+        sorted(getAllowedRoles(item.href) ?? []),
+        `${item.label} (${item.href})`
       )
     }
   })

@@ -11,6 +11,7 @@ import { createContext, useContext } from 'react'
  */
 const FeatureFlagsContext = createContext<RuntimeFeatureFlags>({
   coursesDashboard: false,
+  cadmicro: false,
 })
 
 export function FeatureFlagsProvider({

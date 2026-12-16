@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, test } from 'node:test'
+import { afterEach, beforeEach, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { registerSrcLoader } from './support/register-src-loader.ts'
 
@@ -11,9 +11,8 @@ import { registerSrcLoader } from './support/register-src-loader.ts'
 // BFF respondem 404 para todos os papéis.
 
 registerSrcLoader()
-const { isCoursesDashboardEnabled, getRuntimeFeatureFlags } = await import(
-  '../feature-flags.ts'
-)
+const { isCoursesDashboardEnabled, isCadmicroEnabled, getRuntimeFeatureFlags } =
+  await import('../feature-flags.ts')
 const DASHBOARD_LAYOUT_URL = new URL(
   '../../app/(private)/(app)/gorio/courses/dashboard/layout.tsx',
   import.meta.url
@@ -30,6 +29,7 @@ const { FeatureFlagsProvider, useFeatureFlags } = await import(
 )
 
 const ORIGINAL_FLAG = process.env.FEATURE_COURSES_DASHBOARD
+const ORIGINAL_CADMICRO_FLAG = process.env.FEATURE_CADMICRO
 
 function setFlag(value: string | undefined): void {
   if (value === undefined) {
@@ -39,8 +39,22 @@ function setFlag(value: string | undefined): void {
   }
 }
 
+function setCadmicroFlag(value: string | undefined): void {
+  if (value === undefined) {
+    Reflect.deleteProperty(process.env, 'FEATURE_CADMICRO')
+  } else {
+    process.env.FEATURE_CADMICRO = value
+  }
+}
+
+// Cada flag começa desligada: um teste não depende do ambiente de quem o roda
+beforeEach(() => {
+  setCadmicroFlag(undefined)
+})
+
 afterEach(() => {
   setFlag(ORIGINAL_FLAG)
+  setCadmicroFlag(ORIGINAL_CADMICRO_FLAG)
 })
 
 const OFF_VALUES = [
@@ -60,14 +74,20 @@ describe('isCoursesDashboardEnabled (DEV-644)', () => {
   test('só o valor exato "true" liga', () => {
     setFlag('true')
     assert.equal(isCoursesDashboardEnabled(), true)
-    assert.deepEqual(getRuntimeFeatureFlags(), { coursesDashboard: true })
+    assert.deepEqual(getRuntimeFeatureFlags(), {
+      coursesDashboard: true,
+      cadmicro: false,
+    })
   })
 
   test('ausente ou qualquer outro valor deixa desligado', () => {
     for (const value of OFF_VALUES) {
       setFlag(value)
       assert.equal(isCoursesDashboardEnabled(), false, JSON.stringify(value))
-      assert.deepEqual(getRuntimeFeatureFlags(), { coursesDashboard: false })
+      assert.deepEqual(getRuntimeFeatureFlags(), {
+        coursesDashboard: false,
+        cadmicro: false,
+      })
     }
   })
 
@@ -76,6 +96,40 @@ describe('isCoursesDashboardEnabled (DEV-644)', () => {
     assert.equal(isCoursesDashboardEnabled(), true)
     setFlag('false')
     assert.equal(isCoursesDashboardEnabled(), false)
+  })
+})
+
+describe('isCadmicroEnabled (FEATURE_CADMICRO)', () => {
+  test('só o valor exato "true" liga', () => {
+    setCadmicroFlag('true')
+    assert.equal(isCadmicroEnabled(), true)
+    assert.deepEqual(getRuntimeFeatureFlags(), {
+      coursesDashboard: false,
+      cadmicro: true,
+    })
+  })
+
+  test('ausente ou qualquer outro valor deixa desligado', () => {
+    for (const value of OFF_VALUES) {
+      setCadmicroFlag(value)
+      assert.equal(isCadmicroEnabled(), false, JSON.stringify(value))
+      assert.equal(getRuntimeFeatureFlags().cadmicro, false)
+    }
+  })
+
+  test('é independente da flag da Dashboard de Capacitações', () => {
+    setFlag('true')
+    assert.equal(isCadmicroEnabled(), false)
+    setFlag(undefined)
+    setCadmicroFlag('true')
+    assert.equal(isCoursesDashboardEnabled(), false)
+  })
+
+  test('lê process.env a cada chamada (troca sem novo build)', () => {
+    setCadmicroFlag('true')
+    assert.equal(isCadmicroEnabled(), true)
+    setCadmicroFlag('false')
+    assert.equal(isCadmicroEnabled(), false)
   })
 })
 
@@ -110,15 +164,70 @@ describe('página /gorio/courses/dashboard atrás da flag (DEV-644)', () => {
   })
 })
 
+const cadmicroLayout = await import(
+  new URL('../../app/(private)/(app)/cadmicro/layout.tsx', import.meta.url).href
+)
+
+describe('CadMicro atrás da flag: layout da tela', () => {
+  const render = () => cadmicroLayout.default({ children: 'conteúdo' })
+
+  test('é dinâmico: a flag nunca é congelada no build', () => {
+    assert.equal(cadmicroLayout.dynamic, 'force-dynamic')
+  })
+
+  test('flag desligada: notFound() (404) para qualquer papel', () => {
+    for (const value of OFF_VALUES) {
+      setCadmicroFlag(value)
+      assert.throws(
+        render,
+        (error: unknown) =>
+          typeof error === 'object' &&
+          error !== null &&
+          'digest' in error &&
+          error.digest === 'NEXT_HTTP_ERROR_FALLBACK;404',
+        JSON.stringify(value)
+      )
+    }
+  })
+
+  test('flag ligada: protege a tela com os papéis do CadMicro', () => {
+    setCadmicroFlag('true')
+    const element = render() as {
+      props: { requiredRoles: string[]; children: string }
+    }
+    assert.deepEqual(element.props.requiredRoles, [
+      'admin',
+      'superadmin',
+      'cadmicro:admin',
+      'cadmicro:editor',
+    ])
+    assert.equal(element.props.children, 'conteúdo')
+  })
+})
+
+describe('CadMicro atrás da flag: rotas dinâmicas', () => {
+  test('o BFF lê a flag a cada requisição (nunca congelada no build)', () => {
+    for (const path of [
+      '../../app/api/cadmicro/pessoas/[cpf]/route.ts',
+      '../../app/api/cadmicro/equipamentos/route.ts',
+    ]) {
+      const source = readFileSync(new URL(path, import.meta.url), 'utf8')
+      assert.match(source, /export const dynamic = 'force-dynamic'/, path)
+      assert.match(source, /isCadmicroEnabled\(\)/, path)
+    }
+  })
+})
+
 describe('flags no client (DEV-644)', () => {
   function Consumer() {
-    return `coursesDashboard=${useFeatureFlags().coursesDashboard}`
+    const flags = useFeatureFlags()
+    return `coursesDashboard=${flags.coursesDashboard};cadmicro=${flags.cadmicro}`
   }
 
   test('fora do provider, tudo desligado', () => {
     assert.equal(
       renderToStaticMarkup(createElement(Consumer)),
-      'coursesDashboard=false'
+      'coursesDashboard=false;cadmicro=false'
     )
   })
 
@@ -127,11 +236,11 @@ describe('flags no client (DEV-644)', () => {
       renderToStaticMarkup(
         createElement(
           FeatureFlagsProvider,
-          { flags: { coursesDashboard: true } },
+          { flags: { coursesDashboard: true, cadmicro: true } },
           createElement(Consumer)
         )
       ),
-      'coursesDashboard=true'
+      'coursesDashboard=true;cadmicro=true'
     )
   })
 

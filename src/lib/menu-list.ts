@@ -1,11 +1,13 @@
 import type { RuntimeFeatureFlags } from '@/lib/feature-flags'
 import { getAllowedRoles } from '@/lib/route-permissions'
 import {
+  CADMICRO_ROLES,
   COURSES_DASHBOARD_ROLES,
   COURSES_ROLES,
   CURRICULOS_ROLES,
 } from '@/types/heimdall-roles'
 import {
+  Bike,
   Briefcase,
   FileUser,
   FolderKanban,
@@ -85,6 +87,8 @@ export function getMenuList(
             'go:empregabilidade:editor_com_curadoria',
             'go:curriculos:admin',
             'go:curriculos:editor',
+            'cadmicro:admin',
+            'cadmicro:editor',
           ],
         },
       ],
@@ -259,6 +263,23 @@ export function getMenuList(
         },
       ],
     },
+    // CadMicro: o grupo nem existe com a flag desligada (FEATURE_CADMICRO)
+    ...(featureFlags.cadmicro
+      ? [
+          {
+            groupLabel: 'CadMicro',
+            menus: [
+              {
+                href: '/cadmicro',
+                label: 'Consulta de cadastro',
+                icon: Bike,
+                submenus: [],
+                allowedRoles: [...CADMICRO_ROLES],
+              },
+            ],
+          },
+        ]
+      : []),
     {
       groupLabel: 'Acesso restrito',
       menus: [

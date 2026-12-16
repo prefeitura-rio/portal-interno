@@ -3,6 +3,7 @@ import type { UploadFolder } from '@/lib/upload-folders'
 import {
   BUSCA_SERVICES_ADMIN_ROLES,
   BUSCA_SERVICES_ROLES,
+  CADMICRO_ROLES,
   COURSES_CASA_CIVIL_ROLES,
   COURSES_DASHBOARD_ROLES,
   COURSES_ROLES,
@@ -31,6 +32,8 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
     'go:empregabilidade:editor_com_curadoria',
     'go:curriculos:admin',
     'go:curriculos:editor',
+    'cadmicro:admin',
+    'cadmicro:editor',
   ],
 
   // GO Rio - Capacitação (admin, superadmin, go:admin + Casa Civil curation)
@@ -84,6 +87,11 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   '/gorio/banco-curriculos': [...CURRICULOS_ROLES],
   '/gorio/banco-curriculos/*': [...CURRICULOS_ROLES],
 
+  // CadMicro - consulta de cadastro para a fiscalização da SEOP
+  // (admin, superadmin, cadmicro:*). A rota exata vem antes do curinga.
+  '/cadmicro': [...CADMICRO_ROLES],
+  '/cadmicro/*': [...CADMICRO_ROLES],
+
   // Serviços Municipais (admin, superadmin, busca:services roles - NOT empregabilidade)
   '/servicos-municipais/servicos': [
     'admin',
@@ -118,6 +126,8 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
     'go:empregabilidade:editor_com_curadoria',
     'go:curriculos:admin',
     'go:curriculos:editor',
+    'cadmicro:admin',
+    'cadmicro:editor',
   ],
 
   // Superadmin - vínculos CPF-Secretaria
@@ -272,6 +282,7 @@ const MEI_ROLES = ['admin', 'superadmin', 'go:admin'] as const
 
 const BACKOFFICE_API = anyOf(BACKOFFICE_ROLES)
 const ADMIN_API = anyOf(ADMIN_ROLES)
+const CADMICRO_API = anyOf(CADMICRO_ROLES)
 const COURSES_API = anyOf(COURSES_ROLES)
 // Aprovar/publicar curso: só a curadoria (Casa Civil), como na UI (DEV-125)
 const COURSES_CASA_CIVIL_API = anyOf(COURSES_CASA_CIVIL_ROLES)
@@ -405,6 +416,11 @@ export const API_ROUTE_PERMISSIONS: Record<string, ApiRoutePermission> = {
   '/api/empregabilidade/vagas/new/send-to-approval': EMPREGO_TRABALHO_API,
   '/api/empregos/[id]': EMPREGO_TRABALHO_API,
   '/api/empregos/[id]/candidatos': EMPREGO_TRABALHO_API,
+
+  // CadMicro (página /cadmicro): consulta de cadastro para a fiscalização da
+  // SEOP. Dados pessoais de terceiros: só admin, superadmin e cadmicro:*
+  '/api/cadmicro/equipamentos': CADMICRO_API,
+  '/api/cadmicro/pessoas/[cpf]': CADMICRO_API,
 
   // GO Rio - Banco de currículos (página /gorio/banco-curriculos)
   '/api/empregabilidade/banco-curriculos': CURRICULOS_API,
