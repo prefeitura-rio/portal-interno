@@ -8,7 +8,13 @@ export {
   type UserRole,
 } from './jwt-utils'
 export {
-  handleExpiredToken,
+  evaluateSessionRenewal,
   handleUnauthorizedUser,
 } from './middleware-helpers'
-export { refreshAccessToken, type TokenRefreshResult } from './token-refresh'
+export {
+  accessNeedsRefresh,
+  refreshAccessToken,
+  refreshStillValid,
+  sessionCookieMaxAge,
+  type TokenRefreshResult,
+} from './token-refresh'

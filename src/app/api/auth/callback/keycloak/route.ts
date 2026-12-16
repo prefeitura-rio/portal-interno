@@ -1,9 +1,7 @@
 import { REDIRECT_WHEN_LOGIN_FAILED_ROUTE } from '@/constants/url'
 import {
   HEIMDALL_USER_COOKIE_NAME,
-  getAccessTokenCookieConfig,
-  getIdTokenCookieConfig,
-  getRefreshTokenCookieConfig,
+  getSessionCookieConfig,
 } from '@/lib/auth-cookie-config'
 import {
   previewBodyForLog,
@@ -158,26 +156,19 @@ export async function GET(req: NextRequest) {
   })
 
   const res = NextResponse.redirect(appBaseUrl)
-  res.cookies.set(
-    'access_token',
+  const sessionCookie = getSessionCookieConfig(
     tokens.accessToken,
-    getAccessTokenCookieConfig(tokens.accessToken)
+    tokens.refreshToken
   )
+  res.cookies.set('access_token', tokens.accessToken, sessionCookie)
   if (tokens.refreshToken) {
-    res.cookies.set(
-      'refresh_token',
-      tokens.refreshToken,
-      getRefreshTokenCookieConfig(tokens.refreshToken)
-    )
+    res.cookies.set('refresh_token', tokens.refreshToken, sessionCookie)
   }
   // Só para o id_token_hint do logout. A v2 só devolve quando o login pediu
-  // scope=openid. A vida do cookie é a da sessão (refresh token).
+  // scope=openid. A vida do cookie é a da sessão (o maior exp entre access e
+  // refresh), não a do access sozinho.
   if (tokens.idToken) {
-    res.cookies.set(
-      'id_token',
-      tokens.idToken,
-      getIdTokenCookieConfig(tokens.refreshToken ?? tokens.accessToken)
-    )
+    res.cookies.set('id_token', tokens.idToken, sessionCookie)
   }
   // Clear the legacy heimdall_user cookie: it is no longer written nor trusted
   // (roles come from Heimdall via the server-side cache keyed by access_token).

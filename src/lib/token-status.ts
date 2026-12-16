@@ -64,15 +64,18 @@ export function buildTokenStatusError(): TokenStatus {
 
 export type TokenRefreshAction = 'logout' | 'refresh' | 'none'
 
+/** Folga do refresh proativo, alinhada a `ACCESS_REFRESH_LEEWAY_SECONDS`. */
+export const TOKEN_REFRESH_LEEWAY_MS = 60_000
+
 /**
- * Decide o que o refresh proativo (use-token-refresh) faz com o status:
- * token expirado sem refresh_token → logout; expirado com refresh_token ou a
- * até `refreshBeforeExpiryMinutes` da expiração → refresh; senão nada.
+ * Decide o refresh proativo a partir dos metadados do token-status.
+ * Expirado sem refresh → logout. Expirado com refresh, ou a até
+ * `refreshBeforeExpiryMs` da expiração → refresh. Senão nada.
  */
 export function decideTokenRefreshAction(
   status: Pick<TokenStatus, 'isExpired' | 'hasRefreshToken' | 'expiresAt'>,
   now: number,
-  refreshBeforeExpiryMinutes: number
+  refreshBeforeExpiryMs = TOKEN_REFRESH_LEEWAY_MS
 ): TokenRefreshAction {
   if (status.isExpired) {
     return status.hasRefreshToken ? 'refresh' : 'logout'
@@ -82,12 +85,8 @@ export function decideTokenRefreshAction(
     return 'none'
   }
 
-  const minutesUntilExpiry = Math.round((status.expiresAt - now) / 1000 / 60)
-
-  if (
-    minutesUntilExpiry <= refreshBeforeExpiryMinutes &&
-    minutesUntilExpiry > 0
-  ) {
+  const msUntilExpiry = status.expiresAt - now
+  if (msUntilExpiry <= refreshBeforeExpiryMs && msUntilExpiry > 0) {
     return 'refresh'
   }
 
