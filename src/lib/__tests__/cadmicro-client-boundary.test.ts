@@ -122,7 +122,10 @@ describe('CadMicro: fronteira entre navegador e servidor', () => {
       2
     )
     // Campos e botões com 44 px de altura (h-11) ou mais
-    assert.equal(consulta.match(/className="h-11"/g)?.length, 2)
+    assert.equal(
+      consulta.match(/className="h-11 sm:max-w-xs sm:flex-1"/g)?.length,
+      2
+    )
     assert.ok((consulta.match(/h-11 w-full/g)?.length ?? 0) >= 2)
   })
 

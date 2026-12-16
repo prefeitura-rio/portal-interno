@@ -122,9 +122,9 @@ export function ConsultaCadmicro() {
         </TabsList>
 
         <TabsContent value="cpf">
-          <form onSubmit={pesquisarCpf} noValidate className="space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="cadmicro-cpf">CPF</Label>
+          <form onSubmit={pesquisarCpf} noValidate className="space-y-2">
+            <Label htmlFor="cadmicro-cpf">CPF</Label>
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 id="cadmicro-cpf"
                 name="cpf"
@@ -133,7 +133,7 @@ export function ConsultaCadmicro() {
                 autoComplete="off"
                 enterKeyHint="search"
                 placeholder="Pesquisar por CPF"
-                className="h-11"
+                className="h-11 sm:max-w-xs sm:flex-1"
                 value={cpfInput}
                 onChange={event => {
                   setCpfInput(formatCpfInput(event.target.value))
@@ -142,27 +142,27 @@ export function ConsultaCadmicro() {
                 aria-invalid={cpfErro ? true : undefined}
                 aria-describedby={cpfErro ? 'cadmicro-cpf-erro' : undefined}
               />
-              {cpfErro && (
-                <p
-                  id="cadmicro-cpf-erro"
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {cpfErro}
-                </p>
-              )}
+              <Button type="submit" className="h-11 w-full sm:w-auto">
+                <Search className="size-4" aria-hidden />
+                Pesquisar
+              </Button>
             </div>
-            <Button type="submit" className="h-11 w-full sm:w-auto">
-              <Search className="size-4" aria-hidden />
-              Pesquisar
-            </Button>
+            {cpfErro && (
+              <p
+                id="cadmicro-cpf-erro"
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {cpfErro}
+              </p>
+            )}
           </form>
         </TabsContent>
 
         <TabsContent value="serie">
-          <form onSubmit={pesquisarSerie} noValidate className="space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="cadmicro-serie">Nº de série</Label>
+          <form onSubmit={pesquisarSerie} noValidate className="space-y-2">
+            <Label htmlFor="cadmicro-serie">Nº de série</Label>
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 id="cadmicro-serie"
                 name="serie"
@@ -174,7 +174,7 @@ export function ConsultaCadmicro() {
                 enterKeyHint="search"
                 maxLength={CADMICRO_SERIAL_MAX_LENGTH}
                 placeholder="Pesquisar por nº de série"
-                className="h-11"
+                className="h-11 sm:max-w-xs sm:flex-1"
                 value={serieInput}
                 onChange={event => {
                   setSerieInput(sanitizeSerialInput(event.target.value))
@@ -183,20 +183,20 @@ export function ConsultaCadmicro() {
                 aria-invalid={serieErro ? true : undefined}
                 aria-describedby={serieErro ? 'cadmicro-serie-erro' : undefined}
               />
-              {serieErro && (
-                <p
-                  id="cadmicro-serie-erro"
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {serieErro}
-                </p>
-              )}
+              <Button type="submit" className="h-11 w-full sm:w-auto">
+                <Search className="size-4" aria-hidden />
+                Pesquisar
+              </Button>
             </div>
-            <Button type="submit" className="h-11 w-full sm:w-auto">
-              <Search className="size-4" aria-hidden />
-              Pesquisar
-            </Button>
+            {serieErro && (
+              <p
+                id="cadmicro-serie-erro"
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {serieErro}
+              </p>
+            )}
           </form>
         </TabsContent>
       </Tabs>
