@@ -265,7 +265,7 @@ Referência de estrutura: `gorio/banco-curriculos`. Projetar para 360 px de larg
      - **Arquivos enviados:** Número de série, Nota fiscal (ou "Sem nota fiscal") e Foto do equipamento, em miniaturas quadradas;
      - **Condutores** (se for dono; "Nenhum condutor cadastrado." quando vazio) ou **Proprietário** (se for condutor): nome, CPF, telefone, e-mail.
    - Erros: `400` "CPF inválido.", `404` "Pessoa não encontrada ou sem equipamento.", demais com mensagem genérica e botão de voltar.
-6. **Imagens** (`components/arquivo-preview.tsx`)
+6. **Imagens e PDF** (`components/arquivo-preview.tsx`) — **revisado depois do plano original:** no celular os arquivos empilham em linhas (miniatura de 64 px); a imagem abre no `react-photo-view` e o PDF num dialog com `react-pdf`, via proxy `POST /api/cadmicro/arquivos` (detalhes em `docs/agents/04-domains.md`). O texto abaixo é o desenho original (dialog próprio com `<img>` e link "Abrir" para o PDF), mantido como histórico:
    - `<img loading="lazy" referrerPolicy="no-referrer">` com `alt` descritivo (o repo não usa `next/image` com host remoto). Tocar abre um `Dialog` em tela cheia, com zoom nativo.
    - `onError` refaz a consulta do detalhe para renovar as URLs assinadas; a query tem `staleTime` de ~10 min (abaixo dos 15 min da assinatura).
    - PDF: ícone com o nome do arquivo e link "Abrir" em nova aba (`rel="noopener noreferrer"`). A CSP não tem `frame-src` para o GCS, então não dá para embutir.
