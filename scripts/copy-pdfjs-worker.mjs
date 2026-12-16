@@ -16,4 +16,6 @@ const source = require.resolve('pdfjs-dist/build/pdf.worker.min.mjs')
 mkdirSync(dirname(destination), { recursive: true })
 copyFileSync(source, destination)
 
-console.log(`Copied pdf.js worker -> public/pdf.worker.min.mjs\n  from ${source}`)
+console.log(
+  `Copied pdf.js worker -> public/pdf.worker.min.mjs\n  from ${source}`
+)
