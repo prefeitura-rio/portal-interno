@@ -24,6 +24,8 @@ const KNOWN_ROLES = [
   'go:empregabilidade:editor_com_curadoria',
   'go:curriculos:admin',
   'go:curriculos:editor',
+  'cadmicro:admin',
+  'cadmicro:editor',
 ]
 
 describe('getRoleInfo (Minha Conta)', () => {

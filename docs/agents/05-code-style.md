@@ -1,6 +1,6 @@
 # 05 — Code style e convenções
 
-Stack alvo: TypeScript, Next.js **15.5** App Router, React 19, shadcn/ui, Radix, Tailwind 4.
+Stack alvo: TypeScript, Next.js **16.4** App Router, React 19, shadcn/ui, Radix, Tailwind 4.
 
 ## Estrutura e estilo
 
@@ -63,8 +63,8 @@ Stack alvo: TypeScript, Next.js **15.5** App Router, React 19, shadcn/ui, Radix,
 
 - Lint/format: Biome (`npm run lint`, `npm run format`).
 - Types: `npm run typecheck`.
-- **Não há** suite Vitest/Playwright neste repo; o gate de PR é lint + typecheck.
+- **Não há** suite Vitest/Playwright neste repo; o gate de PR é lint + typecheck + `npm test` (`node --test`; Node ≥ 22.15, o Node 23.7 quebra o carregamento de `next/navigation` em 8 testes). Todo teste novo entra na lista do script `test` do `package.json`.
 
 ## Next.js
 
-Dual pointer em `AGENTS.md`: `node_modules/next/dist/docs/` se existir; senão [llms.txt](https://nextjs.org/docs/llms.txt) / [docs/app](https://nextjs.org/docs/app). Neste repo (Next 15.5) o path local costuma não existir — preferir remoto.
+Dual pointer em `AGENTS.md`: `node_modules/next/dist/docs/` se existir; senão [llms.txt](https://nextjs.org/docs/llms.txt) / [docs/app](https://nextjs.org/docs/app). Neste repo (Next 16.4, conferir o `package.json`) o path local existe após `npm install`; em CI/Jira sem `node_modules`, usar o remoto. No Next 16 o `middleware.ts` está depreciado em favor de `proxy.ts` (este repo ainda usa `middleware.ts`).

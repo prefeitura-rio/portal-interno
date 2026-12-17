@@ -9,6 +9,7 @@ Sob `src/app/`:
 | App autenticada        | `(private)/(app)/`                            | Shell admin (sidebar, etc.)                                             |
 | Capacitação / GO Rio | `(private)/(app)/gorio/`                      | Cursos, empregabilidade, MEI                                            |
 | Serviços municipais   | `(private)/(app)/servicos-municipais/`        | Fluxo de aprovação                                                    |
+| CadMicro               | `(private)/(app)/cadmicro/`                     | Consulta de cadastro de equipamentos (SEOP), mobile first, só leitura   |
 | Heimdall UI            | `(private)/(app)/heimdall/`                   | Usuários, grupos, papéis, ações, mapeamentos                        |
 | Superadmin             | `(private)/(app)/superadmin/`                 | Vínculos secretaria                                                    |
 | Conta / dashboard      | `(private)/(app)/account/`, `(dashboard)/`  |                                                                         |

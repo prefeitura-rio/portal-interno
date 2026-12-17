@@ -48,10 +48,15 @@ Toda resposta de **página** (HTML) sai com `Content-Security-Policy` (OWASP ASV
 - Cursos: `go:admin`, `go:cursos:*` (ver `COURSES_ROLES`)
 - Empregabilidade: `go:empregabilidade:*` (ver `EMPREGO_TRABALHO_ROLES`)
 - Serviços: `busca:services:admin`, `busca:services:editor`
+- CadMicro: `cadmicro:admin`, `cadmicro:editor` (ver `CADMICRO_ROLES`; mais `admin` e `superadmin`; `go:admin` não entra). Somam-se à flag `FEATURE_CADMICRO`
 
 Matriz completa: [`HEIMDALL_RBAC.md`](../../HEIMDALL_RBAC.md).
 
 ## Ao criar rota nova
+
+> Quem só tem `cadmicro:*` precisa estar também em `'/'`, `'/account'` e `BACKOFFICE_ROLES` de `route-permissions.ts`; sem isso cai em `/unauthorized`. Os dois papéis passam, por isso, a ler os catálogos compartilhados (`/api/departments` etc.).
+>
+> O Dashboard é a exceção entre menu e rota: `'/'` segue aceitando `cadmicro:*` (o login sempre termina nela; sem isso cai em `/unauthorized`), mas o menu não o mostra a quem só tem esses papéis. `src/lib/dashboard-visibility.ts` deriva os papéis do item da regra de `'/'` menos `cadmicro:*`, e o `middleware.ts` redireciona a home desse perfil para `/cadmicro` com 307 (com `FEATURE_CADMICRO` ligada). Não tire `cadmicro:*` de `'/'` para "esconder" o Dashboard.
 
 1. Adicionar path em `ROUTE_PERMISSIONS` com os papéis corretos (rota de API nova: em `API_ROUTE_PERMISSIONS`, com o caminho da pasta em `src/app/api`).
 2. Se a rota aparece no sidebar, atualizar `src/lib/menu-list.ts`.

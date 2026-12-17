@@ -154,6 +154,24 @@ async function assertDenied(
 }
 
 describe('middleware: RBAC das rotas de API (DEV-43)', () => {
+  test('o worker do pdf.js (de /public) fica fora do RBAC de páginas', () => {
+    const page = (config.matcher as { source?: string }[]).find(
+      entry => typeof entry === 'object' && entry.source
+    )
+    assert.ok(page?.source)
+    const regex = new RegExp(`^${page.source}$`)
+    assert.equal(regex.test('/pdf.worker.min.mjs'), false)
+    // só esse arquivo: as páginas e nomes parecidos continuam no RBAC
+    for (const path of [
+      '/cadmicro',
+      '/pdf.worker.min.mjs/x',
+      '/pdf-worker.min.mjs',
+      '/x/pdf.worker.min.mjs',
+    ]) {
+      assert.equal(regex.test(path), true, path)
+    }
+  })
+
   test('o matcher passa a incluir /api', () => {
     assert.ok(
       (config.matcher as unknown[]).includes('/api/:path*'),
@@ -213,6 +231,8 @@ describe('middleware: RBAC das rotas de API (DEV-43)', () => {
       ['go:admin'],
       ['go:curriculos:admin'],
       ['busca:services:admin'],
+      ['cadmicro:admin'],
+      ['cadmicro:editor'],
     ]) {
       const token = userWith(roles)
       for (const path of paths) {
@@ -481,6 +501,111 @@ describe('Dashboard de Capacitações: só Casa Civil e admins (DEV-100)', () =>
   })
 })
 
+// CadMicro: consulta de cadastro de equipamentos para a fiscalização da SEOP.
+// São dados pessoais de terceiros (nome, CPF, contato, fotos): só admin,
+// superadmin e cadmicro:*. A flag FEATURE_CADMICRO é checada no handler (404),
+// depois do RBAC; aqui só o RBAC.
+describe('CadMicro: só admin, superadmin e cadmicro:* (API)', () => {
+  const PESSOA = `/api/cadmicro/pessoas/${CPF}`
+  const EQUIPAMENTOS = '/api/cadmicro/equipamentos'
+  const ARQUIVOS = '/api/cadmicro/arquivos'
+  const ALLOWED = [
+    ['admin'],
+    ['superadmin'],
+    ['cadmicro:admin'],
+    ['cadmicro:editor'],
+  ]
+  const DENIED = [
+    ['go:admin'],
+    ['go:curriculos:admin'],
+    ['go:curriculos:editor'],
+    ['go:cursos:casa_civil'],
+    ['go:cursos:editor'],
+    ['busca:services:admin'],
+    ['busca:services:editor'],
+    ['go:empregabilidade:admin'],
+    ['go:empregabilidade:editor_com_curadoria'],
+    ['papel:inexistente'],
+  ]
+
+  test('as duas rotas têm regra de papéis (kind: "roles")', () => {
+    for (const pattern of [
+      '/api/cadmicro/pessoas/[cpf]',
+      EQUIPAMENTOS,
+      ARQUIVOS,
+    ]) {
+      const rule = API_ROUTE_PERMISSIONS[pattern]
+      assert.ok(rule, pattern)
+      assert.equal(rule.kind, 'roles', pattern)
+    }
+    assert.equal(
+      findApiRoutePermission(PESSOA)?.pattern,
+      '/api/cadmicro/pessoas/[cpf]'
+    )
+    assert.equal(findApiRoutePermission(EQUIPAMENTOS)?.pattern, EQUIPAMENTOS)
+  })
+
+  test('admin, superadmin e cadmicro:* passam', async () => {
+    for (const roles of ALLOWED) {
+      const token = userWith(roles)
+      assert.equal(
+        passedThrough(await callApi(PESSOA, token)),
+        true,
+        roles.join()
+      )
+      assert.equal(
+        passedThrough(await callApi(EQUIPAMENTOS, token)),
+        true,
+        roles.join()
+      )
+    }
+  })
+
+  test('papéis de outros módulos e papel desconhecido recebem 403', async () => {
+    for (const roles of DENIED) {
+      const token = userWith(roles)
+      await assertDenied(await callApi(PESSOA, token), 403)
+      await assertDenied(await callApi(EQUIPAMENTOS, token), 403)
+      await assertDenied(await callApi(ARQUIVOS, token, 'POST'), 403)
+    }
+  })
+
+  test('cidadão dono de equipamento, mas sem papel: 403', async () => {
+    const token = userWith([], 'cidadao-sem-papel')
+    await assertDenied(await callApi(PESSOA, token), 403)
+    await assertDenied(await callApi(EQUIPAMENTOS, token), 403)
+  })
+
+  test('sem sessão: 401; Heimdall fora do ar: 403 (falha fechada)', async () => {
+    await assertDenied(await callApi(PESSOA), 401)
+    await assertDenied(await callApi(EQUIPAMENTOS), 401)
+    await assertDenied(await callApi(PESSOA, userWith('erro')), 403)
+    await assertDenied(await callApi(EQUIPAMENTOS, userWith('erro')), 403)
+  })
+
+  test('um papel do CadMicro não abre as APIs dos outros módulos', async () => {
+    for (const path of [
+      '/api/courses',
+      `/api/empregabilidade/banco-curriculos/${CPF}`,
+      '/api/services',
+      '/api/departments',
+      '/api/heimdall/grupos',
+    ]) {
+      for (const roles of [['cadmicro:admin'], ['cadmicro:editor']]) {
+        await assertDenied(await callApi(path, userWith(roles)), 403)
+      }
+    }
+  })
+
+  test('um papel de outro módulo não abre a rota do CadMicro com caminho parecido', async () => {
+    // "/api/cadmicro/..." sem regra própria é negado até para quem tem o papel
+    await assertDenied(
+      await callApi('/api/cadmicro/outra-rota', userWith(['cadmicro:editor'])),
+      403
+    )
+  })
+})
+
 // DEV-125: a UI só mostra Aprovar/Publicar (cursos) à Casa Civil e
 // Publicar/Despublicar/Enviar para edição/Reverter (serviços) ao admin do
 // módulo, mas as rotas aceitavam qualquer papel do módulo, inclusive o Editor.
@@ -637,6 +762,8 @@ describe('aprovar e publicar exigem o papel que a UI exige (DEV-125)', () => {
       'go:empregabilidade:editor_com_curadoria',
       'go:curriculos:admin',
       'go:curriculos:editor',
+      'cadmicro:admin',
+      'cadmicro:editor',
     ]
     for (const [path] of COURSE_CURATION_ROUTES) {
       const rule = findApiRoutePermission(path)
@@ -897,7 +1024,7 @@ describe('API_ROUTE_PERMISSIONS', () => {
   test('rotas com CPF ou administração nunca valem para qualquer login', () => {
     for (const [pattern, permission] of Object.entries(API_ROUTE_PERMISSIONS)) {
       if (
-        /\[cpf\]|banco-curriculos|candidaturas|candidatos|enrollments|heimdall\/(?!user$)|\/admin\//.test(
+        /\[cpf\]|banco-curriculos|cadmicro|candidaturas|candidatos|enrollments|heimdall\/(?!user$)|\/admin\//.test(
           pattern
         )
       ) {

@@ -27,26 +27,47 @@ export function isCoursesDashboardEnabled(): boolean {
   return process.env.FEATURE_COURSES_DASHBOARD === 'true'
 }
 
+/**
+ * CadMicro (consulta de cadastro de equipamentos para a SEOP): menu, páginas
+ * `/cadmicro` e `/cadmicro/{cpf}` e BFF `/api/cadmicro/*`. Somada ao RBAC de
+ * `CADMICRO_ROLES`, nunca no lugar dele. Variável `FEATURE_CADMICRO` (`'true'`
+ * em staging, `'false'` em produção até a liberação).
+ */
+export function isCadmicroEnabled(): boolean {
+  return process.env.FEATURE_CADMICRO === 'true'
+}
+
 const COURSES_DASHBOARD_PATH = '/gorio/courses/dashboard'
+const CADMICRO_PATH = '/cadmicro'
 
 /**
  * Página que a flag de runtime desliga agora: o middleware responde 404 a ela
  * (depois do RBAC), antes de qualquer renderização, para o status ser 404 de
- * fato. Hoje só a Dashboard de Capacitações e as subrotas dela.
+ * fato. Hoje: a Dashboard de Capacitações e o CadMicro, com as subrotas deles
+ * (`/cadmicroX` não conta).
  */
 export function isPageDisabledByFeatureFlag(pathname: string): boolean {
   const isCoursesDashboard =
     pathname === COURSES_DASHBOARD_PATH ||
     pathname.startsWith(`${COURSES_DASHBOARD_PATH}/`)
-  return isCoursesDashboard && !isCoursesDashboardEnabled()
+  const isCadmicro =
+    pathname === CADMICRO_PATH || pathname.startsWith(`${CADMICRO_PATH}/`)
+  return (
+    (isCoursesDashboard && !isCoursesDashboardEnabled()) ||
+    (isCadmicro && !isCadmicroEnabled())
+  )
 }
 
 /** Flags que o servidor repassa à UI (menu lateral). */
 export interface RuntimeFeatureFlags {
   coursesDashboard: boolean
+  cadmicro: boolean
 }
 
 /** As flags de runtime atuais, para injetar no client a partir do servidor. */
 export function getRuntimeFeatureFlags(): RuntimeFeatureFlags {
-  return { coursesDashboard: isCoursesDashboardEnabled() }
+  return {
+    coursesDashboard: isCoursesDashboardEnabled(),
+    cadmicro: isCadmicroEnabled(),
+  }
 }

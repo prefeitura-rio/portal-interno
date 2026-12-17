@@ -93,6 +93,20 @@ export const CURRICULOS_ROLES = [
 export type CurriculosRole = (typeof CURRICULOS_ROLES)[number]
 
 /**
+ * Roles that grant access to the "CadMicro" module (consulta de cadastro de
+ * equipamentos para a fiscalização da SEOP). Read only. The two cadmicro roles
+ * are equivalent for now. go:admin is deliberately not here.
+ */
+export const CADMICRO_ROLES = [
+  'admin',
+  'superadmin',
+  'cadmicro:admin', // Admin do CadMicro
+  'cadmicro:editor', // Editor do CadMicro
+] as const
+
+export type CadmicroRole = (typeof CADMICRO_ROLES)[number]
+
+/**
  * Available roles in the Heimdall system
  */
 export type HeimdallRole =
@@ -108,6 +122,8 @@ export type HeimdallRole =
   | 'go:empregabilidade:editor_com_curadoria' // Editor (com curadoria) - Emprego e trabalho only
   | 'go:curriculos:admin' // Admin for Banco de currículos only
   | 'go:curriculos:editor' // Editor for Banco de currículos only
+  | 'cadmicro:admin' // Admin for CadMicro only
+  | 'cadmicro:editor' // Editor for CadMicro only
 
 /**
  * User information from Heimdall API
@@ -138,6 +154,8 @@ export function isHeimdallRole(role: string): role is HeimdallRole {
     'go:empregabilidade:editor_com_curadoria',
     'go:curriculos:admin',
     'go:curriculos:editor',
+    'cadmicro:admin',
+    'cadmicro:editor',
   ].includes(role)
 }
 
@@ -147,6 +165,15 @@ export function isHeimdallRole(role: string): role is HeimdallRole {
 export function filterValidRoles(roles: string[] | undefined): HeimdallRole[] {
   if (!roles) return []
   return roles.filter(isHeimdallRole)
+}
+
+/**
+ * Check if user has access to the CadMicro module (admin, superadmin,
+ * cadmicro:admin or cadmicro:editor)
+ */
+export function hasCadmicroAccess(roles: string[] | undefined): boolean {
+  if (!roles) return false
+  return CADMICRO_ROLES.some(role => roles.includes(role))
 }
 
 /**

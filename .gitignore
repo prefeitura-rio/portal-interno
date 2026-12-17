@@ -45,3 +45,6 @@ next-env.d.ts
 
 # homologacao RBAC
 /scripts/homolog-rbac/
+
+# worker do pdf.js (CadMicro), gerado por scripts/copy-pdfjs-worker.mjs (predev/prebuild)
+/public/pdf.worker.min.mjs

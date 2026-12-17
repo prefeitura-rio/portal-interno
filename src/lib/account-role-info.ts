@@ -86,6 +86,18 @@ export const ROLE_INFO: Readonly<Record<string, RoleInfo>> = {
     variant: 'outline',
     className: 'bg-slate-100 text-slate-800 border-slate-300',
   },
+  'cadmicro:admin': {
+    label: 'Admin CadMicro',
+    description: 'Consulta de cadastro de equipamentos (fiscalização)',
+    variant: 'outline',
+    className: 'bg-slate-100 text-slate-800 border-slate-300',
+  },
+  'cadmicro:editor': {
+    label: 'Editor CadMicro',
+    description: 'Consulta de cadastro de equipamentos (fiscalização)',
+    variant: 'outline',
+    className: 'bg-slate-100 text-slate-800 border-slate-300',
+  },
 }
 
 export function getRoleInfo(role: string): RoleInfo {

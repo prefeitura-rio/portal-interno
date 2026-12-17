@@ -1,11 +1,18 @@
+import {
+  CADMICRO_HREF,
+  DASHBOARD_HREF,
+  getDashboardMenuRoles,
+} from '@/lib/dashboard-visibility'
 import type { RuntimeFeatureFlags } from '@/lib/feature-flags'
 import { getAllowedRoles } from '@/lib/route-permissions'
 import {
+  CADMICRO_ROLES,
   COURSES_DASHBOARD_ROLES,
   COURSES_ROLES,
   CURRICULOS_ROLES,
 } from '@/types/heimdall-roles'
 import {
+  Bike,
   Briefcase,
   FileUser,
   FolderKanban,
@@ -68,24 +75,12 @@ export function getMenuList(
       groupLabel: '',
       menus: [
         {
-          href: '/',
+          href: DASHBOARD_HREF,
           label: 'Dashboard',
           icon: LayoutGrid,
           submenus: [],
-          allowedRoles: [
-            'admin',
-            'superadmin',
-            'go:admin',
-            'go:cursos:casa_civil',
-            'go:cursos:editor',
-            'busca:services:admin',
-            'busca:services:editor',
-            'go:empregabilidade:admin',
-            'go:empregabilidade:editor_sem_curadoria',
-            'go:empregabilidade:editor_com_curadoria',
-            'go:curriculos:admin',
-            'go:curriculos:editor',
-          ],
+          // A regra da rota `/` menos cadmicro:* (ver getDashboardMenuRoles)
+          allowedRoles: getDashboardMenuRoles(),
         },
       ],
     },
@@ -259,6 +254,23 @@ export function getMenuList(
         },
       ],
     },
+    // CadMicro: o grupo nem existe com a flag desligada (FEATURE_CADMICRO)
+    ...(featureFlags.cadmicro
+      ? [
+          {
+            groupLabel: 'CadMicro',
+            menus: [
+              {
+                href: CADMICRO_HREF,
+                label: 'Consulta de cadastro',
+                icon: Bike,
+                submenus: [],
+                allowedRoles: [...CADMICRO_ROLES],
+              },
+            ],
+          },
+        ]
+      : []),
     {
       groupLabel: 'Acesso restrito',
       menus: [

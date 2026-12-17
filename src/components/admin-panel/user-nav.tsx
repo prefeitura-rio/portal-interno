@@ -20,7 +20,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { useHeimdallUserWithLoading } from '@/hooks/use-heimdall-user'
 import { useLogout } from '@/hooks/use-logout'
+import { hasDashboardInMenu } from '@/lib/dashboard-visibility'
 import type { UserInfo } from '@/lib/user-info'
 
 interface UserNavProps {
@@ -29,6 +31,10 @@ interface UserNavProps {
 
 export function UserNav({ userInfo }: UserNavProps) {
   const { isLoading, handleLogout } = useLogout()
+  const { user, loading: rolesLoading } = useHeimdallUserWithLoading()
+  // Mesma regra do item "Dashboard" da sidebar: quem só tem papéis do CadMicro
+  // não o vê. Enquanto os papéis carregam o item fica de fora, para não piscar.
+  const showDashboard = !rolesLoading && hasDashboardInMenu(user?.roles)
 
   // Generate initials from the user's name
   const getInitials = (name: string) => {
@@ -78,12 +84,14 @@ export function UserNav({ userInfo }: UserNavProps) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem className="hover:cursor-pointer" asChild>
-            <Link href="/" className="flex items-center">
-              <LayoutGrid className="w-4 h-4 mr-3 text-muted-foreground" />
-              Dashboard
-            </Link>
-          </DropdownMenuItem>
+          {showDashboard && (
+            <DropdownMenuItem className="hover:cursor-pointer" asChild>
+              <Link href="/" className="flex items-center">
+                <LayoutGrid className="w-4 h-4 mr-3 text-muted-foreground" />
+                Dashboard
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem className="hover:cursor-pointer" asChild>
             <Link href="/account" className="flex items-center">
               <User className="w-4 h-4 mr-3 text-muted-foreground" />
