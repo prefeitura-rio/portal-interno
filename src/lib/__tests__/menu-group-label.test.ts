@@ -48,7 +48,7 @@ const { hasDashboardInMenu, getCadmicroHomeRedirect } = await import(
 // flag descrevem o menu com a Dashboard de Capacitações ligada.
 const FLAGS_ON = { coursesDashboard: true, cadmicro: false }
 const FLAGS_OFF = { coursesDashboard: false, cadmicro: false }
-// CadMicro: a flag liga o grupo "CadMicro" e só ele
+// CadMicro: a flag liga o item no grupo do Dashboard (topo)
 const FLAGS_CADMICRO_ON = { coursesDashboard: true, cadmicro: true }
 
 // Todo item do menu que leva a uma página, em qualquer nível de submenu
@@ -380,9 +380,11 @@ describe('menu lateral: Minha conta (DEV-1074)', () => {
 describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
   const CADMICRO_HREF = '/cadmicro'
 
-  test('flag desligada: o grupo CadMicro não existe, para nenhum papel', () => {
+  test('flag desligada: o item CadMicro não existe, para nenhum papel', () => {
     assert.equal(
-      getMenuList('/', FLAGS_ON).some(group => group.groupLabel === 'CadMicro'),
+      itemsWithHref(getMenuList('/', FLAGS_ON)).some(
+        item => item.href === CADMICRO_HREF
+      ),
       false
     )
     for (const role of ['admin', 'superadmin', 'cadmicro:editor']) {
@@ -395,7 +397,7 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
     }
   })
 
-  test('flag ligada: o grupo CadMicro vem entre Serviços municipais e Acesso restrito', () => {
+  test('flag ligada: CadMicro fica no grupo do Dashboard (topo), sem grupo próprio', () => {
     const labels = getMenuList('/', FLAGS_CADMICRO_ON).map(
       group => group.groupLabel
     )
@@ -403,10 +405,16 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
       '',
       'Oportunidades Cariocas',
       'Serviços municipais',
-      'CadMicro',
       'Acesso restrito',
       'Configurações',
     ])
+    const topGroup = getMenuList('/', FLAGS_CADMICRO_ON).find(
+      group => group.groupLabel === ''
+    )
+    assert.deepEqual(
+      topGroup?.menus.map(item => item.label),
+      ['Dashboard', 'Consulta de cadastro']
+    )
   })
 
   test('flag ligada: o item "Consulta de cadastro" aponta para /cadmicro', () => {
@@ -426,7 +434,7 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
           items: group.menus.map(item => item.label),
         })),
         [
-          { group: 'CadMicro', items: ['Consulta de cadastro'] },
+          { group: '', items: ['Consulta de cadastro'] },
           { group: 'Configurações', items: ['Minha conta'] },
         ],
         role

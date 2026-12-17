@@ -82,6 +82,20 @@ export function getMenuList(
           // A regra da rota `/` menos cadmicro:* (ver getDashboardMenuRoles)
           allowedRoles: getDashboardMenuRoles(),
         },
+        // CadMicro: no mesmo grupo do Dashboard (topo). Com a flag desligada
+        // (FEATURE_CADMICRO) o item some; para cadmicro:* o Dashboard some e
+        // este item fica no slot do topo.
+        ...(featureFlags.cadmicro
+          ? [
+              {
+                href: CADMICRO_HREF,
+                label: 'Consulta de cadastro',
+                icon: Bike,
+                submenus: [],
+                allowedRoles: [...CADMICRO_ROLES],
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -254,23 +268,6 @@ export function getMenuList(
         },
       ],
     },
-    // CadMicro: o grupo nem existe com a flag desligada (FEATURE_CADMICRO)
-    ...(featureFlags.cadmicro
-      ? [
-          {
-            groupLabel: 'CadMicro',
-            menus: [
-              {
-                href: CADMICRO_HREF,
-                label: 'Consulta de cadastro',
-                icon: Bike,
-                submenus: [],
-                allowedRoles: [...CADMICRO_ROLES],
-              },
-            ],
-          },
-        ]
-      : []),
     {
       groupLabel: 'Acesso restrito',
       menus: [
