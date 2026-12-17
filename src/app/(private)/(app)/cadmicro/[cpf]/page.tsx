@@ -21,6 +21,7 @@ import {
   hrefDaBuscaPorCpf,
   idDoEquipamento,
   nomeDoContato,
+  textoOuNaoInformado,
 } from '@/lib/cadmicro-format'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
@@ -28,9 +29,8 @@ import { useRouter } from 'next/navigation'
 import { use, useEffect, useState } from 'react'
 import {
   CopiarCpfButton,
+  CopiarTextoButton,
   CpfTexto,
-  EmailLink,
-  TelefoneLink,
 } from '../components/contato-info'
 import { EquipamentoCard } from '../components/equipamento-card'
 import { ConsultaSkeleton } from '../components/estados'
@@ -117,31 +117,62 @@ export default function CadmicroDetalhePage({
               {nome}
             </h2>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Dados pessoais</CardTitle>
+            <Card className="gap-0 rounded-xl border-border bg-muted/50 py-0">
+              <CardHeader className="border-b px-4 py-3 text-left [.border-b]:pb-3">
+                <CardTitle className="text-sm font-semibold text-muted-foreground">
+                  Dados pessoais
+                </CardTitle>
               </CardHeader>
-              <CardContent>
-                <dl className="space-y-3 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">CPF</dt>
-                    <dd className="flex items-center gap-2 font-medium">
+              <CardContent className="space-y-0 px-4 py-2.5">
+                <dl className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-3">
+                  <div className="space-y-1">
+                    <dt className="leading-tight text-muted-foreground">CPF</dt>
+                    <dd className="flex h-7 items-center gap-2 leading-none font-medium">
                       <CpfTexto cpf={data.person.cpf} />
                       {data.person.cpf && (
-                        <CopiarCpfButton cpf={data.person.cpf} />
+                        <CopiarCpfButton
+                          cpf={data.person.cpf}
+                          className="size-7"
+                        />
                       )}
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-muted-foreground">Telefone</dt>
-                    <dd className="font-medium">
-                      <TelefoneLink phone={data.person.phone} />
+                  <div className="space-y-1">
+                    <dt className="leading-tight text-muted-foreground">
+                      Telefone
+                    </dt>
+                    <dd className="flex h-7 items-center gap-2 leading-none font-medium">
+                      <span className="truncate">
+                        {textoOuNaoInformado(data.person.phone)}
+                      </span>
+                      {data.person.phone.trim() && (
+                        <CopiarTextoButton
+                          value={data.person.phone.trim()}
+                          label="Copiar telefone"
+                          successMessage="Telefone copiado."
+                          errorMessage="Não foi possível copiar o telefone."
+                          className="size-7"
+                        />
+                      )}
                     </dd>
                   </div>
-                  <div className="min-w-0">
-                    <dt className="text-muted-foreground">E-mail</dt>
-                    <dd className="min-w-0 font-medium">
-                      <EmailLink email={data.person.email} />
+                  <div className="min-w-0 space-y-1">
+                    <dt className="leading-tight text-muted-foreground">
+                      E-mail
+                    </dt>
+                    <dd className="flex h-7 min-w-0 items-center gap-2 leading-none font-medium">
+                      <span className="truncate">
+                        {textoOuNaoInformado(data.person.email)}
+                      </span>
+                      {data.person.email.trim() && (
+                        <CopiarTextoButton
+                          value={data.person.email.trim()}
+                          label="Copiar e-mail"
+                          successMessage="E-mail copiado."
+                          errorMessage="Não foi possível copiar o e-mail."
+                          className="size-7"
+                        />
+                      )}
                     </dd>
                   </div>
                 </dl>

@@ -91,7 +91,7 @@ export function ResultadoPessoa({ cpf }: ResultadoPessoaProps) {
       </p>
 
       {/* Celular: card */}
-      <Card className="rounded-xl border-primary/20 bg-primary/5 md:hidden">
+      <Card className="rounded-xl border-border bg-muted/50 md:hidden">
         <CardContent className="space-y-3">
           <Link
             href={detalhe}
@@ -119,7 +119,7 @@ export function ResultadoPessoa({ cpf }: ResultadoPessoaProps) {
       </Card>
 
       {/* Telas largas: tabela */}
-      <div className="hidden rounded-md border md:block">
+      <div className="hidden rounded-xl border border-border bg-muted/50 md:block">
         <Table>
           <TableHeader>
             <TableRow>
