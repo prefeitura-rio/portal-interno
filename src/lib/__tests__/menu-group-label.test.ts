@@ -40,6 +40,9 @@ registerHooks({
 })
 
 const { getMenuList, getFilteredMenuList } = await import('../menu-list.ts')
+const { hasDashboardInMenu, getCadmicroHomeRedirect } = await import(
+  '../dashboard-visibility.ts'
+)
 
 // DEV-644: o menu recebe as flags de runtime do servidor. Os testes de antes da
 // flag descrevem o menu com a Dashboard de Capacitações ligada.
@@ -74,6 +77,20 @@ function itemsWithHref(menu: ReturnType<typeof getMenuList>) {
     }
   }
   return found
+}
+
+// O Dashboard é a única exceção à regra "o item do menu tem os papéis da rota":
+// a rota `/` segue aberta a `cadmicro:*` (o login sempre termina nela), mas o
+// menu não mostra o item a quem só tem esses papéis. Ver `menu-list.ts`.
+const CADMICRO_ONLY_ROLES = ['cadmicro:admin', 'cadmicro:editor']
+
+// Papéis que o menu deve dar a um item com página: os da regra da rota, menos
+// `cadmicro:*` no Dashboard
+function menuRolesForRoute(href: string, routeRoles: readonly string[] | null) {
+  const roles = routeRoles ?? []
+  return href === '/'
+    ? roles.filter(role => !CADMICRO_ONLY_ROLES.includes(role))
+    : [...roles]
 }
 
 function groupOf(menu: ReturnType<typeof getMenuList>, label: string) {
@@ -302,7 +319,7 @@ describe('menu lateral: Minha conta (DEV-1074)', () => {
     for (const item of itemsWithHref(getMenuList('/', FLAGS_ON))) {
       assert.deepEqual(
         sorted(item.allowedRoles),
-        sorted(getAllowedRoles(item.href) ?? []),
+        sorted(menuRolesForRoute(item.href, getAllowedRoles(item.href))),
         `${item.label} (${item.href})`
       )
     }
@@ -400,7 +417,7 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
     assert.equal(item.label, 'Consulta de cadastro')
   })
 
-  test('flag ligada: os papéis cadmicro:* veem só Dashboard, o módulo e Minha conta', () => {
+  test('flag ligada: os papéis cadmicro:* veem só o módulo e Minha conta, sem Dashboard', () => {
     for (const role of ['cadmicro:admin', 'cadmicro:editor']) {
       const filtered = getFilteredMenuList('/', [role], FLAGS_CADMICRO_ON)
       assert.deepEqual(
@@ -409,7 +426,6 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
           items: group.menus.map(item => item.label),
         })),
         [
-          { group: '', items: ['Dashboard'] },
           { group: 'CadMicro', items: ['Consulta de cadastro'] },
           { group: 'Configurações', items: ['Minha conta'] },
         ],
@@ -451,9 +467,178 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
     for (const item of itemsWithHref(getMenuList('/', FLAGS_CADMICRO_ON))) {
       assert.deepEqual(
         sorted(item.allowedRoles),
-        sorted(getAllowedRoles(item.href) ?? []),
+        sorted(menuRolesForRoute(item.href, getAllowedRoles(item.href))),
         `${item.label} (${item.href})`
       )
+    }
+  })
+})
+
+// Quem só tem `cadmicro:*` usa a consulta e a Minha conta: o Dashboard não
+// aparece no menu dele (sidebar e menu do avatar). A rota `/` segue aberta a
+// esses papéis, porque o login sempre termina em `/`: só o menu e a home mudam.
+describe('menu lateral: sem Dashboard para quem só tem CadMicro', () => {
+  function hasDashboardItem(roles: string[], flags: typeof FLAGS_ON) {
+    return itemsWithHref(getFilteredMenuList('/', roles, flags)).some(
+      item => item.href === '/'
+    )
+  }
+
+  test('a rota / continua aberta a cadmicro:*: o login termina nela', async () => {
+    const { getAllowedRoles } = await import('../route-permissions.ts')
+    for (const role of CADMICRO_ONLY_ROLES) {
+      assert.ok(getAllowedRoles('/')?.includes(role), role)
+    }
+  })
+
+  test('cadmicro:* sozinho não vê o Dashboard, com a flag do CadMicro ligada ou não', () => {
+    for (const role of CADMICRO_ONLY_ROLES) {
+      for (const flags of [FLAGS_ON, FLAGS_OFF, FLAGS_CADMICRO_ON]) {
+        assert.equal(hasDashboardItem([role], flags), false, role)
+      }
+    }
+  })
+
+  test('flag do CadMicro desligada: cadmicro:* fica só com Minha conta', () => {
+    for (const role of CADMICRO_ONLY_ROLES) {
+      const filtered = getFilteredMenuList('/', [role], FLAGS_ON)
+      assert.deepEqual(
+        filtered.map(group => ({
+          group: group.groupLabel,
+          items: group.menus.map(item => item.label),
+        })),
+        [{ group: 'Configurações', items: ['Minha conta'] }],
+        role
+      )
+    }
+  })
+
+  test('todo outro papel que a rota / aceita continua vendo o Dashboard', async () => {
+    const { getAllowedRoles } = await import('../route-permissions.ts')
+    const others = (getAllowedRoles('/') ?? []).filter(
+      role => !CADMICRO_ONLY_ROLES.includes(role)
+    )
+    assert.ok(others.includes('admin') && others.includes('superadmin'))
+    for (const role of others) {
+      assert.equal(hasDashboardItem([role], FLAGS_CADMICRO_ON), true, role)
+    }
+  })
+
+  test('cadmicro:* somado a papel de outro módulo continua vendo o Dashboard', () => {
+    for (const cadmicro of CADMICRO_ONLY_ROLES) {
+      for (const other of [
+        'go:admin',
+        'go:cursos:editor',
+        'go:curriculos:admin',
+        'busca:services:editor',
+      ]) {
+        assert.equal(
+          hasDashboardItem([cadmicro, other], FLAGS_CADMICRO_ON),
+          true,
+          `${cadmicro} + ${other}`
+        )
+      }
+    }
+  })
+})
+
+describe('menu do avatar: hasDashboardInMenu segue a regra da sidebar', () => {
+  test('concorda com o item Dashboard da sidebar para qualquer combinação de papéis', async () => {
+    const { getAllowedRoles } = await import('../route-permissions.ts')
+    const combos: string[][] = [
+      [],
+      [''],
+      ['viewer'],
+      ['go:papel:inexistente'],
+      ['cadmicro:admin'],
+      ['cadmicro:editor'],
+      ['cadmicro:admin', 'cadmicro:editor'],
+      ['cadmicro:editor', 'viewer'],
+      ['cadmicro:editor', 'go:cursos:editor'],
+      ['cadmicro:admin', 'busca:services:admin'],
+      ...(getAllowedRoles('/') ?? []).map(role => [role]),
+    ]
+    for (const roles of combos) {
+      const inSidebar = itemsWithHref(
+        getFilteredMenuList('/', roles, FLAGS_CADMICRO_ON)
+      ).some(item => item.href === '/')
+      assert.equal(
+        hasDashboardInMenu(roles),
+        inSidebar,
+        roles.join() || '(sem papéis)'
+      )
+    }
+  })
+
+  test('sem papéis, o Dashboard não aparece', () => {
+    assert.equal(hasDashboardInMenu([]), false)
+    assert.equal(hasDashboardInMenu(null), false)
+    assert.equal(hasDashboardInMenu(undefined), false)
+  })
+})
+
+// A regra pura do redirecionamento da home. Quem a aplica é o middleware (307):
+// os testes dele estão em `cadmicro-flag-middleware.test.ts`.
+describe('home (/): quem só tem CadMicro vai direto para a consulta', () => {
+  test('cadmicro:* sozinho, com a flag ligada, vai para /cadmicro', () => {
+    for (const roles of [
+      ['cadmicro:admin'],
+      ['cadmicro:editor'],
+      ['cadmicro:admin', 'cadmicro:editor'],
+    ]) {
+      assert.equal(
+        getCadmicroHomeRedirect(roles, FLAGS_CADMICRO_ON),
+        '/cadmicro',
+        roles.join()
+      )
+    }
+  })
+
+  test('flag do CadMicro desligada: a home abre normal (o módulo daria 404)', () => {
+    for (const role of CADMICRO_ONLY_ROLES) {
+      assert.equal(getCadmicroHomeRedirect([role], FLAGS_ON), null, role)
+      assert.equal(getCadmicroHomeRedirect([role], FLAGS_OFF), null, role)
+    }
+  })
+
+  test('quem vê o Dashboard não é redirecionado, nem com cadmicro:* somado', () => {
+    for (const roles of [
+      ['admin'],
+      ['superadmin'],
+      ['go:admin'],
+      ['busca:services:editor'],
+      ['cadmicro:editor', 'go:cursos:editor'],
+      ['cadmicro:admin', 'admin'],
+    ]) {
+      assert.equal(
+        getCadmicroHomeRedirect(roles, FLAGS_CADMICRO_ON),
+        null,
+        roles.join()
+      )
+    }
+  })
+
+  test('sem papéis, ou só com papéis que o CadMicro não aceita: a home abre normal', () => {
+    for (const roles of [[], [''], ['viewer'], null, undefined]) {
+      assert.equal(
+        getCadmicroHomeRedirect(roles, FLAGS_CADMICRO_ON),
+        null,
+        String(roles)
+      )
+    }
+  })
+
+  test('o destino aceita esses papéis e está no menu deles: sem laço nem beco sem saída', async () => {
+    const { getAllowedRoles } = await import('../route-permissions.ts')
+    for (const role of CADMICRO_ONLY_ROLES) {
+      const destination = getCadmicroHomeRedirect([role], FLAGS_CADMICRO_ON)
+      assert.ok(destination, role)
+      assert.notEqual(destination, '/', role)
+      assert.ok(getAllowedRoles(destination)?.includes(role), role)
+      const hrefs = itemsWithHref(
+        getFilteredMenuList('/', [role], FLAGS_CADMICRO_ON)
+      ).map(item => item.href)
+      assert.ok(hrefs.includes(destination), role)
     }
   })
 })

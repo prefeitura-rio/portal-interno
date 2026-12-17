@@ -105,6 +105,12 @@ function passedThrough(response: Response): boolean {
   return response.headers.get('x-middleware-next') === '1'
 }
 
+// Caminho do Location de um redirecionamento (o host do teste não importa)
+function locationPath(response: Response): string | null {
+  const location = response.headers.get('location')
+  return location ? new URL(location, 'http://localhost').pathname : null
+}
+
 // CPF sintético válido (nunca de uma pessoa real)
 const CPF = '52998224725'
 const CADMICRO_ROLES = [
@@ -174,16 +180,19 @@ describe('middleware: CadMicro atrás da flag (FEATURE_CADMICRO)', () => {
     }
   })
 
-  test('quem só tem cadmicro:* entra na home e em Minha conta (sem cair em /unauthorized)', async () => {
+  test('quem só tem cadmicro:* entra na home (indo para o CadMicro) e em Minha conta, sem cair em /unauthorized', async () => {
     setFlag('true')
     for (const role of ['cadmicro:admin', 'cadmicro:editor']) {
-      for (const path of ['/', '/account']) {
-        assert.equal(
-          passedThrough(await navigate(path, [role])),
-          true,
-          `${role} ${path}`
-        )
-      }
+      // A rota / aceita o papel (o login termina nela): o RBAC deixa passar e a
+      // home segue para o CadMicro
+      const home = await navigate('/', [role])
+      assert.equal(home.status, 307, role)
+      assert.equal(locationPath(home), '/cadmicro', role)
+      assert.equal(
+        passedThrough(await navigate('/account', [role])),
+        true,
+        role
+      )
     }
   })
 
@@ -211,5 +220,102 @@ describe('middleware: CadMicro atrás da flag (FEATURE_CADMICRO)', () => {
     setFlag('true')
     assert.equal(isPageDisabledByFeatureFlag('/cadmicro'), false)
     assert.equal(isPageDisabledByFeatureFlag(`/cadmicro/${CPF}`), false)
+  })
+})
+
+// Quem só tem cadmicro:* não vê o Dashboard no menu: a home o leva direto ao
+// CadMicro, com 307 do próprio middleware (antes de renderizar e sem outra ida
+// ao Heimdall). Um `redirect()` na página sairia em streaming, com status 200.
+describe('middleware: home (/) de quem só tem CadMicro', () => {
+  const CADMICRO_ONLY = ['cadmicro:admin', 'cadmicro:editor']
+
+  test('flag ligada: / responde 307 para /cadmicro', async () => {
+    setFlag('true')
+    for (const roles of [
+      ['cadmicro:admin'],
+      ['cadmicro:editor'],
+      ['cadmicro:admin', 'cadmicro:editor'],
+    ]) {
+      const response = await navigate('/', roles)
+      assert.equal(response.status, 307, roles.join())
+      assert.equal(locationPath(response), '/cadmicro', roles.join())
+      assert.equal(passedThrough(response), false, roles.join())
+    }
+  })
+
+  test('o redirecionamento descarta a query e carrega a CSP das respostas de página', async () => {
+    setFlag('true')
+    const response = await navigate('/?utm_source=email&x=1', [
+      'cadmicro:editor',
+    ])
+    assert.equal(response.status, 307)
+    const location = new URL(response.headers.get('location') ?? '')
+    assert.equal(location.pathname, '/cadmicro')
+    assert.equal(location.search, '')
+    assert.equal(location.host, 'localhost')
+    assert.ok(response.headers.get('content-security-policy'))
+  })
+
+  test('o destino abre para esses papéis: sem laço de redirecionamento', async () => {
+    setFlag('true')
+    for (const role of CADMICRO_ONLY) {
+      const response = await navigate('/cadmicro', [role])
+      assert.equal(passedThrough(response), true, role)
+    }
+  })
+
+  test('papel desconhecido somado a cadmicro:* não conta como outro módulo', async () => {
+    setFlag('true')
+    const response = await navigate('/', ['cadmicro:editor', 'viewer'])
+    assert.equal(response.status, 307)
+    assert.equal(locationPath(response), '/cadmicro')
+  })
+
+  for (const value of [undefined, 'false', 'TRUE']) {
+    test(`flag ${JSON.stringify(value ?? null)}: / abre normal para cadmicro:* (RBAC liberado, sem redirecionar)`, async () => {
+      setFlag(value)
+      for (const role of CADMICRO_ONLY) {
+        const response = await navigate('/', [role])
+        assert.equal(passedThrough(response), true, role)
+        assert.equal(response.headers.get('location'), null, role)
+      }
+    })
+  }
+
+  test('quem vê o Dashboard não é redirecionado, nem com cadmicro:* somado', async () => {
+    setFlag('true')
+    for (const roles of [
+      ['admin'],
+      ['superadmin'],
+      ['go:admin'],
+      ['go:cursos:editor'],
+      ['go:curriculos:editor'],
+      ['busca:services:editor'],
+      ['cadmicro:editor', 'go:cursos:editor'],
+      ['cadmicro:admin', 'admin'],
+    ]) {
+      const response = await navigate('/', roles)
+      assert.equal(passedThrough(response), true, roles.join())
+      assert.equal(response.headers.get('location'), null, roles.join())
+    }
+  })
+
+  test('só a home é redirecionada: Minha conta e as outras rotas ficam como estão', async () => {
+    setFlag('true')
+    assert.equal(
+      passedThrough(await navigate('/account', ['cadmicro:editor'])),
+      true
+    )
+    // outro módulo continua negado pelo RBAC, e não vai para o CadMicro
+    const denied = await navigate('/gorio/courses', ['cadmicro:editor'])
+    assert.equal(denied.status, 307)
+    assert.equal(locationPath(denied), '/unauthorized')
+  })
+
+  test('sem papéis (ou Heimdall fora do ar), segue /unauthorized: nunca o CadMicro', async () => {
+    setFlag('true')
+    const response = await navigate('/', [])
+    assert.equal(response.status, 307)
+    assert.equal(locationPath(response), '/unauthorized')
   })
 })

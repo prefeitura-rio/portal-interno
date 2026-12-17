@@ -11,7 +11,11 @@ import {
   generateNonce,
 } from './lib/csp'
 import { checkCsrfOrigin } from './lib/csrf-origin'
-import { isPageDisabledByFeatureFlag } from './lib/feature-flags'
+import { getCadmicroHomeRedirect } from './lib/dashboard-visibility'
+import {
+  isCadmicroEnabled,
+  isPageDisabledByFeatureFlag,
+} from './lib/feature-flags'
 import { getLogUserRef, redactCpfForLog } from './lib/log-user-ref'
 import {
   getUserFromHeimdallWithCache,
@@ -213,6 +217,25 @@ async function handlePageRequest(
     // depois do RBAC acima (a flag soma-se a ele, não o substitui)
     if (isPageDisabledByFeatureFlag(path)) {
       return pageNotFoundResponse()
+    }
+
+    // Quem só tem papéis do CadMicro não vê o Dashboard no menu: a home o leva
+    // direto à consulta, com 307 antes de renderizar e sem outra ida ao
+    // Heimdall (os papéis já vieram do /users/me acima). A rota `/` segue
+    // aberta a esses papéis no RBAC, porque o login sempre termina nela. Com a
+    // flag desligada a home abre normal. Redirect na página (`redirect()`)
+    // sairia em streaming (200 + redirect no payload) e consultaria o Heimdall
+    // de novo.
+    if (path === '/') {
+      const cadmicroHome = getCadmicroHomeRedirect(userRoles, {
+        cadmicro: isCadmicroEnabled(),
+      })
+      if (cadmicroHome) {
+        const redirectUrl = request.nextUrl.clone()
+        redirectUrl.pathname = cadmicroHome
+        redirectUrl.search = ''
+        return NextResponse.redirect(redirectUrl)
+      }
     }
 
     return response

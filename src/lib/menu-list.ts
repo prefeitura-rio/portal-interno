@@ -1,3 +1,8 @@
+import {
+  CADMICRO_HREF,
+  DASHBOARD_HREF,
+  getDashboardMenuRoles,
+} from '@/lib/dashboard-visibility'
 import type { RuntimeFeatureFlags } from '@/lib/feature-flags'
 import { getAllowedRoles } from '@/lib/route-permissions'
 import {
@@ -70,26 +75,12 @@ export function getMenuList(
       groupLabel: '',
       menus: [
         {
-          href: '/',
+          href: DASHBOARD_HREF,
           label: 'Dashboard',
           icon: LayoutGrid,
           submenus: [],
-          allowedRoles: [
-            'admin',
-            'superadmin',
-            'go:admin',
-            'go:cursos:casa_civil',
-            'go:cursos:editor',
-            'busca:services:admin',
-            'busca:services:editor',
-            'go:empregabilidade:admin',
-            'go:empregabilidade:editor_sem_curadoria',
-            'go:empregabilidade:editor_com_curadoria',
-            'go:curriculos:admin',
-            'go:curriculos:editor',
-            'cadmicro:admin',
-            'cadmicro:editor',
-          ],
+          // A regra da rota `/` menos cadmicro:* (ver getDashboardMenuRoles)
+          allowedRoles: getDashboardMenuRoles(),
         },
       ],
     },
@@ -270,7 +261,7 @@ export function getMenuList(
             groupLabel: 'CadMicro',
             menus: [
               {
-                href: '/cadmicro',
+                href: CADMICRO_HREF,
                 label: 'Consulta de cadastro',
                 icon: Bike,
                 submenus: [],

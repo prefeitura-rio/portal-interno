@@ -64,7 +64,7 @@ O sistema utiliza a **API Heimdall** como fonte única de verdade para roles e p
 
 | Módulo/Recurso          | admin | superadmin | go:admin | go:cursos:casa_civil | go:cursos:editor | go:empregab.:admin | go:empregab.:editor_sem | go:empregab.:editor_com | busca:services:admin | busca:services:editor | cadmicro:admin | cadmicro:editor |
 | ----------------------- | ----- | ---------- | -------- | -------------------- | ---------------- | ------------------ | ----------------------- | ----------------------- | -------------------- | --------------------- | --------------- | ---------------- |
-| Dashboard               | ✅    | ✅         | ✅       | ✅                   | ✅               | ✅                 | ✅                      | ✅                      | ✅                   | ✅                    | ✅ | ✅ |
+| Dashboard               | ✅    | ✅         | ✅       | ✅                   | ✅               | ✅                 | ✅                      | ✅                      | ✅                   | ✅                    | ❌ | ❌ |
 | GO Rio - Capacitação    | ✅    | ✅         | ✅       | ✅                   | ✅               | ❌                 | ❌                      | ❌                      | ❌                   | ❌                    | ❌ | ❌ |
 | Aprovar/Publicar cursos | ✅    | ✅         | ✅       | ✅                   | ❌               | ❌                 | ❌                      | ❌                      | ❌                   | ❌                    | ❌ | ❌ |
 | Criar/Editar cursos     | ✅    | ✅         | ✅       | ✅                   | ✅               | ❌                 | ❌                      | ❌                      | ❌                   | ❌                    | ❌ | ❌ |
@@ -84,7 +84,7 @@ Dentro do módulo, os privilégios se dividem (DEV-126), na UI e na API: publica
 
 As roles `go:curriculos:*` têm acesso **somente** ao Banco de currículos (e Dashboard / Minha conta), só de leitura. Associar um candidato a vagas (botão "Associar a uma vaga" da ficha) exige também uma role de empregabilidade (`go:empregabilidade:admin` ou editor com/sem curadoria) ou um admin total; os editores só associam a vagas da própria secretaria. O acesso ao banco é liberado aos poucos, pessoa a pessoa, independente do módulo de empregabilidade. Na API (app-go-api) essa autorização vale sempre, independente de `RBAC_ENABLED`: o banco lista os currículos de todos os cidadãos.
 
-As roles `cadmicro:*` têm acesso **somente** ao CadMicro (e Dashboard / Minha conta): a consulta de cadastro de equipamentos de micromobilidade para os agentes de fiscalização da SEOP, só de leitura e pensada para o celular. `go:admin` **não** acessa o módulo (o `admin` e o `superadmin` sim). São dados pessoais de terceiros (nome, CPF, contato, fotos): a busca é exata (CPF completo e válido, ou nº de série completo), cada consulta fica na auditoria do app-rmi e as páginas e o BFF (`/api/cadmicro/*`) ficam atrás da flag de runtime `FEATURE_CADMICRO`, que soma-se ao RBAC (desligada: 404 para todos os papéis). O app-rmi confere o papel de novo no Heimdall e falha fechado. Os dois papéis são equivalentes por ora.
+As roles `cadmicro:*` têm acesso **somente** ao CadMicro (e Minha conta): a consulta de cadastro de equipamentos de micromobilidade para os agentes de fiscalização da SEOP, só de leitura e pensada para o celular. `go:admin` **não** acessa o módulo (o `admin` e o `superadmin` sim). São dados pessoais de terceiros (nome, CPF, contato, fotos): a busca é exata (CPF completo e válido, ou nº de série completo), cada consulta fica na auditoria do app-rmi e as páginas e o BFF (`/api/cadmicro/*`) ficam atrás da flag de runtime `FEATURE_CADMICRO`, que soma-se ao RBAC (desligada: 404 para todos os papéis). O app-rmi confere o papel de novo no Heimdall e falha fechado. Os dois papéis são equivalentes por ora. O Dashboard não aparece para quem só tem `cadmicro:*`, nem na sidebar nem no menu do avatar (`hasDashboardInMenu`, em `src/lib/dashboard-visibility.ts`): o middleware leva a home (`/`) desse perfil direto para `/cadmicro` (307) quando `FEATURE_CADMICRO` está ligada. A rota `/` **continua** aberta a esses papéis em `ROUTE_PERMISSIONS`, porque o login sempre termina nela; sem o papel ali o agente cairia em `/unauthorized`. Quem soma `cadmicro:*` a outro papel (ou é `admin`/`superadmin`) continua vendo o Dashboard.
 
 ---
 
@@ -630,5 +630,5 @@ clearHeimdallUserCache()
 
 ---
 
-**Última atualização:** 2026-12-16 (CadMicro)
+**Última atualização:** 2026-12-17 (CadMicro: sem Dashboard no menu)
 **Sistema:** Heimdall RBAC com Cache Global
