@@ -31,10 +31,7 @@ export function Menu({ isOpen, compactTop = false }: MenuProps) {
   const featureFlags = useFeatureFlags()
   const menuList = getFilteredMenuList(pathname, user?.roles, featureFlags)
   const { isLoading: logoutLoading, handleLogout } = useLogout()
-  const navClassName = cn(
-    'h-full w-full',
-    compactTop ? 'mt-2' : 'mt-8'
-  )
+  const navClassName = cn('h-full w-full', compactTop ? 'mt-2' : 'mt-8')
 
   // Show loading state while fetching user role
   if (roleLoading) {
