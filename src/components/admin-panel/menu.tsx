@@ -21,20 +21,26 @@ import { cn } from '@/lib/utils'
 
 interface MenuProps {
   isOpen: boolean | undefined
+  /** Sheet mobile já tem o header com logo; sem isso sobra mt-8 em cima. */
+  compactTop?: boolean
 }
 
-export function Menu({ isOpen }: MenuProps) {
+export function Menu({ isOpen, compactTop = false }: MenuProps) {
   const pathname = usePathname()
   const { user, loading: roleLoading } = useHeimdallUserWithLoading()
   const featureFlags = useFeatureFlags()
   const menuList = getFilteredMenuList(pathname, user?.roles, featureFlags)
   const { isLoading: logoutLoading, handleLogout } = useLogout()
+  const navClassName = cn(
+    'h-full w-full',
+    compactTop ? 'mt-2' : 'mt-8'
+  )
 
   // Show loading state while fetching user role
   if (roleLoading) {
     return (
       <ScrollArea className="[&>div>div[style]]:!block">
-        <nav className="mt-8 h-full w-full">
+        <nav className={navClassName}>
           <div className="flex items-center justify-center h-32">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
           </div>
@@ -45,10 +51,15 @@ export function Menu({ isOpen }: MenuProps) {
 
   return (
     <ScrollArea className="[&>div>div[style]]:!block">
-      <nav className="mt-8 h-full w-full">
+      <nav className={navClassName}>
         <ul className="flex flex-col min-h-[calc(100vh-48px-36px-16px-32px)] lg:min-h-[calc(100vh-32px-40px-32px)] items-start space-y-1 px-2">
           {menuList.map(({ groupLabel, menus }, index) => (
-            <li className={cn('w-full', groupLabel ? 'pt-5' : '')} key={index}>
+            // pt-5 só entre seções: no primeiro grupo (ex.: CadMicro sozinho,
+            // sem Dashboard) o padding sobraria como espaço vazio no topo.
+            <li
+              className={cn('w-full', groupLabel && index > 0 ? 'pt-5' : '')}
+              key={index}
+            >
               {(isOpen && groupLabel) || isOpen === undefined ? (
                 <p className="text-sm font-medium text-muted-foreground px-4 pb-2 max-w-[248px] truncate">
                   {groupLabel}
