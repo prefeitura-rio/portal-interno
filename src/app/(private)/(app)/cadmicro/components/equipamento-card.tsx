@@ -47,37 +47,42 @@ export function EquipamentoCard({
   return (
     <Card
       id={idDoEquipamento(vehicle.id)}
-      className={cn('scroll-mt-20', destacado && 'ring-2 ring-ring')}
+      className={cn(
+        'gap-0 scroll-mt-20 rounded-xl border-border bg-muted/50 py-0',
+        destacado && 'ring-2 ring-ring'
+      )}
     >
-      <CardHeader className="space-y-2">
-        <div className="min-w-0">
-          <CardTitle className="break-words text-lg">{titulo}</CardTitle>
-          {apelido && (
-            <p className="break-words text-sm text-muted-foreground">
-              {apelido}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-2">
-          <Badge variant="secondary">
-            {CADMICRO_ROLE_LABELS[vehicle.role]}
-          </Badge>
-          {selo && vehicle.serialNumber && (
-            <Link
-              href={hrefDaBuscaPorSerie(vehicle.serialNumber)}
-              className="inline-flex min-h-11 items-center"
-              aria-label={`${selo}. Ver cadastros com este nº de série`}
-            >
-              <Badge className={cn(SELO_CLASSES[vehicle.serialAlert.level])}>
-                <AlertTriangle aria-hidden />
-                {selo}
-              </Badge>
-            </Link>
-          )}
+      <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+          <div className="min-w-[min(100%,12rem)] flex-1">
+            <CardTitle className="break-words text-lg">{titulo}</CardTitle>
+            {apelido && (
+              <p className="break-words text-sm text-muted-foreground">
+                {apelido}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className="rounded-full border-border/30 bg-muted text-foreground">
+              {CADMICRO_ROLE_LABELS[vehicle.role]}
+            </Badge>
+            {selo && vehicle.serialNumber && (
+              <Link
+                href={hrefDaBuscaPorSerie(vehicle.serialNumber)}
+                className="inline-flex min-h-11 items-center"
+                aria-label={`${selo}. Ver cadastros com este nº de série`}
+              >
+                <Badge className={cn(SELO_CLASSES[vehicle.serialAlert.level])}>
+                  <AlertTriangle aria-hidden />
+                  {selo}
+                </Badge>
+              </Link>
+            )}
+          </div>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 px-4 py-4">
         <section className="space-y-3" aria-label="Identificação">
           <h4 className="text-sm font-semibold">Identificação</h4>
           <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">

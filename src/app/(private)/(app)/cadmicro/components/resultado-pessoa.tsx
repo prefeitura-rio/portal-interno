@@ -24,6 +24,7 @@ import {
 } from '@/lib/cadmicro-format'
 import { formatCPF } from '@/lib/cpf-validator'
 import type { CadmicroVeiculo } from '@/types/cadmicro'
+import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { ConsultaSkeleton, ErroDaConsulta, SemResultado } from './estados'
 
@@ -90,14 +91,23 @@ export function ResultadoPessoa({ cpf }: ResultadoPessoaProps) {
       </p>
 
       {/* Celular: card */}
-      <Card className="md:hidden">
+      <Card className="rounded-xl border-border bg-muted/50 md:hidden">
         <CardContent className="space-y-3">
-          <div className="min-w-0">
-            <p className="break-words text-lg font-semibold">{nome}</p>
-            <p className="text-sm text-muted-foreground">
-              CPF {formatCPF(data.person.cpf || cpf)}
-            </p>
-          </div>
+          <Link
+            href={detalhe}
+            className="flex items-start justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <p className="break-words text-lg font-semibold">{nome}</p>
+              <p className="text-sm text-muted-foreground">
+                CPF {formatCPF(data.person.cpf || cpf)}
+              </p>
+            </div>
+            <ChevronRight
+              className="mt-1 size-5 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+          </Link>
           <div className="space-y-1">
             <p className="text-sm font-medium">Equipamentos</p>
             <EquipamentosLista vehicles={vehicles} />
@@ -109,24 +119,26 @@ export function ResultadoPessoa({ cpf }: ResultadoPessoaProps) {
       </Card>
 
       {/* Telas largas: tabela */}
-      <div className="hidden rounded-md border md:block">
+      <div className="hidden rounded-xl border border-border bg-muted/50 md:block">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead>CPF</TableHead>
-              <TableHead>Equipamentos</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
+              <TableHead className="px-6">Nome</TableHead>
+              <TableHead className="px-6">CPF</TableHead>
+              <TableHead className="px-6">Equipamentos</TableHead>
+              <TableHead className="px-6 text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             <TableRow>
-              <TableCell className="font-medium">{nome}</TableCell>
-              <TableCell>{formatCPF(data.person.cpf || cpf)}</TableCell>
-              <TableCell>
+              <TableCell className="px-6 font-medium">{nome}</TableCell>
+              <TableCell className="px-6">
+                {formatCPF(data.person.cpf || cpf)}
+              </TableCell>
+              <TableCell className="px-6">
                 <EquipamentosLista vehicles={vehicles} />
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell className="px-6 text-right">
                 <Button asChild variant="outline">
                   <Link href={detalhe}>Ver mais</Link>
                 </Button>
