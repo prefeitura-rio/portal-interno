@@ -153,9 +153,12 @@ export async function middleware(request: NextRequest) {
   const authToken = request.cookies.get('access_token')
   const path = request.nextUrl.pathname
 
-  // 1. Valida expiração do JWT
-  if (isJwtExpired(authToken.value)) {
-    return handleExpiredToken(...)
+  // 1. Access ausente, vencido ou a menos de 60 s, com refresh JWT ainda
+  //    válido: 307 para a mesma URL com os cookies novos. Sessão recusada
+  //    pelo Keycloak faz logout SSO. Rede e 5xx não derrubam a sessão.
+  const renewal = await evaluateSessionRenewal(request)
+  if (renewal.action === 'redirect' || renewal.action === 'dead') {
+    return renewal.response
   }
 
   // 2. Busca roles do usuário via Heimdall API

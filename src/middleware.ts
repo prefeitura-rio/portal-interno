@@ -3,7 +3,6 @@ import {
   type NextRequest,
   NextResponse,
 } from 'next/server'
-import { isJwtExpired } from './lib'
 import {
   CSP_HEADER,
   CSP_NONCE_HEADER,
@@ -18,9 +17,12 @@ import {
 } from './lib/feature-flags'
 import { getLogUserRef, redactCpfForLog } from './lib/log-user-ref'
 import {
+  type SessionCookies,
+  cookieHeaderWithSession,
+  evaluateSessionRenewal,
   getUserFromHeimdallWithCache,
-  handleExpiredToken,
   handleUnauthorizedUser,
+  writeSessionCookies,
 } from './lib/middleware-helpers'
 import { redirectToKeycloakLogin } from './lib/oauth-state'
 import {
@@ -29,6 +31,12 @@ import {
   hasApiRouteAccess,
   hasRouteAccess,
 } from './lib/route-permissions'
+import {
+  accessNeedsRefresh,
+  accessStillUsable,
+  refreshAccessToken,
+  refreshStillValid,
+} from './lib/token-refresh'
 
 const publicRoutes = [
   { path: '/description', whenAuthenticated: 'next' },
@@ -61,6 +69,17 @@ function apiErrorResponse(status: 401 | 403, error: string): NextResponse {
   return NextResponse.json({ error }, { status })
 }
 
+/** 403 depois de rotacionar o refresh ainda precisa gravar os cookies novos. */
+function apiDenied(
+  status: 401 | 403,
+  error: string,
+  session: SessionCookies | null
+): NextResponse {
+  const response = apiErrorResponse(status, error)
+  if (session) writeSessionCookies(response, session)
+  return response
+}
+
 /**
  * RBAC das rotas de API (BFF): confere sessão e papéis antes do handler, com
  * as regras de `API_ROUTE_PERMISSIONS`. Responde JSON (401/403) em vez de
@@ -87,16 +106,69 @@ async function handleApiRequest(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next()
   }
 
-  const authToken = request.cookies.get('access_token')?.value
+  const accessToken = request.cookies.get('access_token')?.value
+  const refreshToken = request.cookies.get('refresh_token')?.value
+  let authToken = accessToken
+  let session: {
+    accessToken: string
+    refreshToken: string
+    idToken?: string
+  } | null = null
+
+  if (!accessToken || accessNeedsRefresh(accessToken)) {
+    if (!refreshToken || !refreshStillValid(refreshToken)) {
+      return apiErrorResponse(
+        401,
+        accessToken ? 'Token expired' : 'Unauthorized'
+      )
+    }
+
+    const refreshed = await refreshAccessToken(refreshToken)
+    if (!refreshed.success || !refreshed.accessToken) {
+      if (
+        refreshed.failureKind === 'transient' &&
+        accessStillUsable(accessToken)
+      ) {
+        authToken = accessToken
+      } else if (refreshed.failureKind === 'transient') {
+        return NextResponse.json(
+          { error: 'Token refresh unavailable' },
+          {
+            status: 503,
+            headers: { 'Cache-Control': 'private, no-store' },
+          }
+        )
+      } else {
+        return apiErrorResponse(401, 'Token expired')
+      }
+    } else if (accessNeedsRefresh(refreshed.accessToken)) {
+      return apiErrorResponse(401, 'Token expired')
+    } else {
+      const refreshToStore = refreshed.newRefreshToken ?? refreshToken
+      session = {
+        accessToken: refreshed.accessToken,
+        refreshToken: refreshToStore,
+        idToken: refreshed.newIdToken ?? request.cookies.get('id_token')?.value,
+      }
+      authToken = refreshed.accessToken
+    }
+  }
+
   if (!authToken) {
     return apiErrorResponse(401, 'Unauthorized')
   }
 
-  if (isJwtExpired(authToken)) {
-    return apiErrorResponse(401, 'Token expired')
+  const requestHeaders = new Headers(request.headers)
+  if (session) {
+    requestHeaders.set(
+      'cookie',
+      cookieHeaderWithSession(request.headers.get('cookie'), session)
+    )
   }
-
-  const response = NextResponse.next()
+  const response = NextResponse.next(
+    session ? { request: { headers: requestHeaders } } : undefined
+  )
+  if (session) writeSessionCookies(response, session)
 
   if (route?.permission.kind === 'authenticated') {
     return response
@@ -108,7 +180,7 @@ async function handleApiRequest(request: NextRequest): Promise<NextResponse> {
     console.warn(
       `[${userRef}] [MIDDLEWARE] API access denied: no permission rule for ${request.method} ${redactCpfForLog(path)} (see API_ROUTE_PERMISSIONS)`
     )
-    return apiErrorResponse(403, 'Forbidden')
+    return apiDenied(403, 'Forbidden', session)
   }
 
   const user = await getUserFromHeimdallWithCache(request, response, authToken)
@@ -117,7 +189,7 @@ async function handleApiRequest(request: NextRequest): Promise<NextResponse> {
     console.warn(
       `[${userRef}] [MIDDLEWARE] API access denied for ${request.method} ${route.pattern}: missing required role (see API_ROUTE_PERMISSIONS)`
     )
-    return apiErrorResponse(403, 'Forbidden')
+    return apiDenied(403, 'Forbidden', session)
   }
 
   return response
@@ -155,7 +227,6 @@ async function handlePageRequest(
 
   const publicRoute = publicRoutes.find(route => matchRoute(path, route.path))
   const authToken = request.cookies.get('access_token')
-  const refreshToken = request.cookies.get('refresh_token')
   const response = NextResponse.next({ request: { headers: requestHeaders } })
 
   // TEMPORARY: Block access to "oportunidades-mei" routes when feature flag is enabled
@@ -165,6 +236,17 @@ async function handlePageRequest(
     process.env.NEXT_PUBLIC_FEATURE_FLAG === 'true'
   ) {
     return await handleUnauthorizedUser(request)
+  }
+
+  const renewal = await evaluateSessionRenewal(request)
+  if (renewal.action === 'redirect' || renewal.action === 'dead') {
+    return renewal.response
+  }
+  if (renewal.action === 'unavailable') {
+    return new NextResponse(null, {
+      status: 503,
+      headers: { 'Cache-Control': 'private, no-store' },
+    })
   }
 
   if (!authToken && publicRoute) {
@@ -177,15 +259,6 @@ async function handlePageRequest(
   }
 
   if (authToken && !publicRoute) {
-    // Check if JWT is expired
-    if (isJwtExpired(authToken.value)) {
-      return await handleExpiredToken(
-        request,
-        refreshToken?.value,
-        requestHeaders
-      )
-    }
-
     // Role-based access control (RBAC) using the server-side Heimdall user cache
     // (keyed by access_token; the client-controlled heimdall_user cookie is ignored)
     // Fetch user once (with cache) and verify route access based on roles from /me
@@ -243,20 +316,6 @@ async function handlePageRequest(
 
   // Handle case where user has auth token but is accessing a public route
   if (authToken && publicRoute) {
-    // Skip token validation for special error pages to prevent redirect loops
-    if (path === '/unauthorized' || path === '/login-error') {
-      return response
-    }
-
-    // Check if JWT is expired even for public routes when user is authenticated
-    if (isJwtExpired(authToken.value)) {
-      return await handleExpiredToken(
-        request,
-        refreshToken?.value,
-        requestHeaders
-      )
-    }
-
     return response
   }
 

@@ -11,6 +11,8 @@
 
 **Não use next-auth.** Auth é cookies Keycloak + Heimdall; não há camada Auth.js.
 
+Refresh da sessão: [`docs/TOKEN_REFRESH_STRATEGY.md`](../TOKEN_REFRESH_STRATEGY.md). O `maxAge` de `access_token`, `refresh_token` e `id_token` é o maior `exp` restante entre o access e o refresh (v1: o access de ~6 h; v2: o refresh de ~1 dia). Renovação de página bem-sucedida é um 307 para a mesma URL. Rede e 5xx não fazem logout SSO.
+
 Diferente do [superapp](https://github.com/prefeitura-rio/superapp): aqui **Heimdall é obrigatório**.
 
 ## Arquivos âncora
@@ -32,7 +34,7 @@ Diferente do [superapp](https://github.com/prefeitura-rio/superapp): aqui **Heim
 
 Toda resposta de **página** (HTML) sai com `Content-Security-Policy` (OWASP ASVS V14.4.3); as de API (`/api/*`, JSON) ficam sem. Está **em vigor**, não em `Report-Only`.
 
-- `src/middleware.ts` gera um nonce por requisição (`generateNonce`), monta a política (`buildContentSecurityPolicy`) e a grava na **requisição** (`x-nonce` e `Content-Security-Policy`, de onde o Next tira o nonce e o carimba em todos os scripts dele) e na **resposta** (o que o navegador aplica). Toda resposta de página que segue para a renderização repassa os cabeçalhos da requisição (`NextResponse.next({ request: { headers } })`), inclusive a que `handleExpiredToken` devolve depois de renovar o token; se criar outra, passe os mesmos `requestHeaders`.
+- `src/middleware.ts` gera um nonce por requisição (`generateNonce`), monta a política (`buildContentSecurityPolicy`) e a grava na **requisição** (`x-nonce` e `Content-Security-Policy`, de onde o Next tira o nonce e o carimba em todos os scripts dele) e na **resposta** (o que o navegador aplica). Toda resposta de página que segue para a renderização repassa os cabeçalhos da requisição (`NextResponse.next({ request: { headers } })`); se criar outra, passe os mesmos `requestHeaders`. Renovação de sessão bem-sucedida é um `307` para a mesma URL (os cookies novos vão no redirect; o nonce novo sai na request seguinte). A CSP continua no redirect, aplicada pelo middleware externo.
 - `src/app/layout.tsx` é `force-dynamic` (página estática não recebe nonce: o Next só o aplica numa página renderizada na requisição) e passa o nonce ao `ThemeProvider` (o script inline do tema). Script inline novo precisa do nonce: `(await headers()).get(CSP_NONCE_HEADER)`.
 - `script-src 'self' 'nonce-…' 'strict-dynamic'`: markup injetado (`<script>` inline, `onerror=`, `javascript:`) e `<script src>` sem o nonce não rodam, que é o que fecha o XSS comum; com `strict-dynamic`, script criado por um script com nonce herda a confiança (os chunks do Next), então a CSP não substitui sanitizar o que entra no DOM. `style-src` mantém `'unsafe-inline'` (Radix, sonner, TipTap usam `style` inline). `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`. Sem `unsafe-eval` em produção.
 - Origens liberadas, e só elas: GCS (`https://storage.googleapis.com`) em `img-src` e `connect-src` (as imagens e o `PUT` do upload por URL assinada); em `frame-src`, `*.acesso.gov.br` (o iframe oculto do "Sair" no Chrome: `sso.*/logout` responde 302 para `servicos.*`, e o `frame-src` vale para cada redirecionamento) e o Keycloak da Identidade Carioca (o `post_logout_redirect_uri`), este lido de `NEXT_PUBLIC_IDENTIDADE_CARIOCA_BASE_URL` (e o Gov.br de `NEXT_PUBLIC_GOVBR_BASE_URL`, se fora de `acesso.gov.br`). O login e o logout são navegações de topo (a CSP não as restringe) e o BFF é a própria origem.

@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url'
 
 // DEV-68 (pentest vuln-0004): GET /api/auth/token-status lia os cookies
 // HttpOnly access_token e refresh_token e devolvia os JWTs no corpo JSON,
-// anulando o HttpOnly. O corpo agora leva só metadados, e o refresh proativo
-// (use-token-refresh) decide pelo expiresAt/hasRefreshToken.
+// anulando o HttpOnly. O corpo agora leva só metadados.
+// decideTokenRefreshAction espelha a folga de 60 s; o timer só chama
+// POST /api/auth/refresh, e o servidor é quem decide se chama o Keycloak.
 
 const SRC_ROOT = new URL('../../', import.meta.url)
 const NEXT_HEADERS_STUB = 'stub:next-headers'
@@ -195,20 +196,18 @@ describe('refresh proativo (use-token-refresh) decide só pelos metadados', () =
   const now = Date.UTC(2026, 0, 1, 12, 0, 0)
   const minutes = (n: number) => now + n * 60 * 1000
 
-  test('renova a 2 minutos ou menos da expiração', () => {
+  test('renova a 60 s ou menos da expiração', () => {
     assert.equal(
       decideTokenRefreshAction(
-        { isExpired: false, hasRefreshToken: true, expiresAt: minutes(2) },
-        now,
-        2
+        { isExpired: false, hasRefreshToken: true, expiresAt: minutes(1) },
+        now
       ),
       'refresh'
     )
     assert.equal(
       decideTokenRefreshAction(
-        { isExpired: false, hasRefreshToken: true, expiresAt: minutes(1) },
-        now,
-        2
+        { isExpired: false, hasRefreshToken: true, expiresAt: now + 30_000 },
+        now
       ),
       'refresh'
     )
@@ -217,17 +216,22 @@ describe('refresh proativo (use-token-refresh) decide só pelos metadados', () =
   test('não renova longe da expiração nem sem expiresAt', () => {
     assert.equal(
       decideTokenRefreshAction(
+        { isExpired: false, hasRefreshToken: true, expiresAt: minutes(2) },
+        now
+      ),
+      'none'
+    )
+    assert.equal(
+      decideTokenRefreshAction(
         { isExpired: false, hasRefreshToken: true, expiresAt: minutes(10) },
-        now,
-        2
+        now
       ),
       'none'
     )
     assert.equal(
       decideTokenRefreshAction(
         { isExpired: false, hasRefreshToken: true, expiresAt: null },
-        now,
-        2
+        now
       ),
       'none'
     )
@@ -237,8 +241,7 @@ describe('refresh proativo (use-token-refresh) decide só pelos metadados', () =
     assert.equal(
       decideTokenRefreshAction(
         { isExpired: true, hasRefreshToken: true, expiresAt: minutes(-1) },
-        now,
-        2
+        now
       ),
       'refresh'
     )
@@ -248,8 +251,7 @@ describe('refresh proativo (use-token-refresh) decide só pelos metadados', () =
     assert.equal(
       decideTokenRefreshAction(
         { isExpired: true, hasRefreshToken: false, expiresAt: minutes(-1) },
-        now,
-        2
+        now
       ),
       'logout'
     )
@@ -271,10 +273,9 @@ describe('refresh proativo (use-token-refresh) decide só pelos metadados', () =
           hasRefreshToken: boolean
           expiresAt: number | null
         },
-        Date.now(),
-        2
+        Date.now()
       ),
-      'refresh'
+      'none'
     )
 
     const expired = makeToken({
@@ -291,8 +292,7 @@ describe('refresh proativo (use-token-refresh) decide só pelos metadados', () =
           hasRefreshToken: boolean
           expiresAt: number | null
         },
-        Date.now(),
-        2
+        Date.now()
       ),
       'logout'
     )
