@@ -24,19 +24,16 @@ export function SheetMenu() {
         className="sm:w-72 px-3 h-full flex flex-col min-h-0"
         side="left"
       >
-        <SheetHeader>
-          <Link
-            href="/"
-            className="flex justify-center items-center gap-2 pb-2 pt-1"
-          >
-            <PrefLogo fill="var(--primary)" className="w-16 h-auto" />
+        <SheetHeader className="p-0 pt-2">
+          <Link href="/" className="flex items-center mx-1 mb-1 pr-8">
+            <PrefLogo fill="var(--primary)" className="w-30 h-auto" />
             <SheetTitle className="font-bold text-lg">
               Portal interno
             </SheetTitle>
           </Link>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto">
-          <Menu isOpen />
+          <Menu isOpen compactTop />
         </div>
       </SheetContent>
     </Sheet>

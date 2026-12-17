@@ -48,7 +48,7 @@ const { hasDashboardInMenu, getCadmicroHomeRedirect } = await import(
 // flag descrevem o menu com a Dashboard de Capacitações ligada.
 const FLAGS_ON = { coursesDashboard: true, cadmicro: false }
 const FLAGS_OFF = { coursesDashboard: false, cadmicro: false }
-// CadMicro: a flag liga o item no grupo do Dashboard (topo)
+// CadMicro: a flag liga a seção própria "CadMicro" (abaixo de Serviços municipais)
 const FLAGS_CADMICRO_ON = { coursesDashboard: true, cadmicro: true }
 
 // Todo item do menu que leva a uma página, em qualquer nível de submenu
@@ -397,7 +397,7 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
     }
   })
 
-  test('flag ligada: CadMicro fica no grupo do Dashboard (topo), sem grupo próprio', () => {
+  test('flag ligada: CadMicro é seção própria, abaixo de Serviços municipais', () => {
     const labels = getMenuList('/', FLAGS_CADMICRO_ON).map(
       group => group.groupLabel
     )
@@ -405,6 +405,7 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
       '',
       'Oportunidades Cariocas',
       'Serviços municipais',
+      'CadMicro',
       'Acesso restrito',
       'Configurações',
     ])
@@ -413,7 +414,14 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
     )
     assert.deepEqual(
       topGroup?.menus.map(item => item.label),
-      ['Dashboard', 'Consulta de cadastro']
+      ['Dashboard']
+    )
+    const cadmicroGroup = getMenuList('/', FLAGS_CADMICRO_ON).find(
+      group => group.groupLabel === 'CadMicro'
+    )
+    assert.deepEqual(
+      cadmicroGroup?.menus.map(item => item.label),
+      ['Consulta de cadastro']
     )
   })
 
@@ -434,7 +442,7 @@ describe('menu lateral: CadMicro (flag FEATURE_CADMICRO)', () => {
           items: group.menus.map(item => item.label),
         })),
         [
-          { group: '', items: ['Consulta de cadastro'] },
+          { group: 'CadMicro', items: ['Consulta de cadastro'] },
           { group: 'Configurações', items: ['Minha conta'] },
         ],
         role
