@@ -37,6 +37,17 @@ export function isCadmicroEnabled(): boolean {
   return process.env.FEATURE_CADMICRO === 'true'
 }
 
+/**
+ * Dados fictícios do CadMicro para demo com a SEOP. Quando ligada, o BFF
+ * (`/api/cadmicro/*`) devolve fixtures em vez de chamar o RMI/GCS. Somada a
+ * `FEATURE_CADMICRO` (o módulo precisa estar ligado). Variável
+ * `CADMICRO_MOCK_DATA` (`'true'` só em local/staging de demonstração; nunca em
+ * produção).
+ */
+export function isCadmicroMockEnabled(): boolean {
+  return process.env.CADMICRO_MOCK_DATA === 'true'
+}
+
 const COURSES_DASHBOARD_PATH = '/gorio/courses/dashboard'
 const CADMICRO_PATH = '/cadmicro'
 

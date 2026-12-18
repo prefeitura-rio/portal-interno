@@ -26,6 +26,7 @@ const harness = resetHarness()
 const { GET } = await import('../pessoas/[cpf]/route.ts')
 
 const ORIGINAL_FLAG = process.env.FEATURE_CADMICRO
+const ORIGINAL_MOCK = process.env.CADMICRO_MOCK_DATA
 const originalConsole = { ...console }
 
 function setFlag(value: string | undefined): void {
@@ -34,9 +35,16 @@ function setFlag(value: string | undefined): void {
   else process.env.FEATURE_CADMICRO = value
 }
 
+function setMock(value: string | undefined): void {
+  if (value === undefined)
+    Reflect.deleteProperty(process.env, 'CADMICRO_MOCK_DATA')
+  else process.env.CADMICRO_MOCK_DATA = value
+}
+
 beforeEach(() => {
   resetHarness()
   setFlag('true')
+  setMock(undefined)
   setGcsEnv()
   console.warn = () => {}
   console.error = () => {}
@@ -44,6 +52,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setFlag(ORIGINAL_FLAG)
+  setMock(ORIGINAL_MOCK)
   clearGcsEnv()
   console.warn = originalConsole.warn
   console.error = originalConsole.error
@@ -485,5 +494,38 @@ describe('GET /api/cadmicro/pessoas/[cpf]: erros do RMI', () => {
     assert.equal(response.status, 502)
     assert.doesNotMatch(text, new RegExp(CPF))
     assert.doesNotMatch(text, /fetch failed/)
+  })
+})
+
+describe('GET /api/cadmicro/pessoas/[cpf]: CADMICRO_MOCK_DATA', () => {
+  test('mock ligado: devolve fixture sem chamar o RMI', async () => {
+    setMock('true')
+    const { response, body } = await call('10000000019')
+    assert.equal(response.status, 200)
+    assert.equal(body.person.cpf, '10000000019')
+    assert.equal(body.person.name, 'Ana Paula Silva')
+    assert.equal(body.vehicles.length, 1)
+    assert.equal(body.vehicles[0].serialAlert.level, 'none')
+    assert.equal(body.vehicles[0].files.serial.status, 'ausente')
+    assert.equal(harness.calls.length, 0)
+  })
+
+  test('mock ligado: CPF fora do catálogo → 404, sem RMI', async () => {
+    setMock('true')
+    const { response, body } = await call('39053344705')
+    assert.equal(response.status, 404)
+    assert.deepEqual(body, {
+      error: 'Pessoa não encontrada ou sem equipamento.',
+    })
+    assert.equal(harness.calls.length, 0)
+  })
+
+  test('mock desligado: segue para o RMI', async () => {
+    setMock('false')
+    respondWith([ownerVehicle()])
+    const { response } = await call()
+    assert.equal(response.status, 200)
+    assert.equal(harness.calls.length, 1)
+    assert.equal(harness.calls[0].fn, 'people')
   })
 })

@@ -16,6 +16,7 @@ const harness = resetHarness()
 const { GET } = await import('../equipamentos/route.ts')
 
 const ORIGINAL_FLAG = process.env.FEATURE_CADMICRO
+const ORIGINAL_MOCK = process.env.CADMICRO_MOCK_DATA
 const originalConsole = { ...console }
 
 function setFlag(value: string | undefined): void {
@@ -24,15 +25,23 @@ function setFlag(value: string | undefined): void {
   else process.env.FEATURE_CADMICRO = value
 }
 
+function setMock(value: string | undefined): void {
+  if (value === undefined)
+    Reflect.deleteProperty(process.env, 'CADMICRO_MOCK_DATA')
+  else process.env.CADMICRO_MOCK_DATA = value
+}
+
 beforeEach(() => {
   resetHarness()
   setFlag('true')
+  setMock(undefined)
   console.warn = () => {}
   console.error = () => {}
 })
 
 afterEach(() => {
   setFlag(ORIGINAL_FLAG)
+  setMock(ORIGINAL_MOCK)
   console.warn = originalConsole.warn
   console.error = originalConsole.error
 })
@@ -212,5 +221,35 @@ describe('GET /api/cadmicro/equipamentos', () => {
     const { response, text } = await call('AB-123-XYZ')
     assert.equal(response.status, 502)
     assert.doesNotMatch(text, /AB-123-XYZ|fetch failed/)
+  })
+})
+
+describe('GET /api/cadmicro/equipamentos: CADMICRO_MOCK_DATA', () => {
+  test('mock ligado: devolve alerta high sem chamar o RMI', async () => {
+    setMock('true')
+    const { response, body } = await call('DUP-HIGH-01')
+    assert.equal(response.status, 200)
+    assert.equal(body.alert.level, 'high')
+    assert.equal(body.alert.activeRecords, 2)
+    assert.equal(body.alert.distinctOwners, 2)
+    assert.equal(body.records.length, 2)
+    assert.equal(harness.calls.length, 0)
+  })
+
+  test('mock ligado: série desconhecida → lista vazia e none', async () => {
+    setMock('true')
+    const { response, body } = await call('EMPTY-999')
+    assert.equal(response.status, 200)
+    assert.equal(body.alert.level, 'none')
+    assert.deepEqual(body.records, [])
+    assert.equal(harness.calls.length, 0)
+  })
+
+  test('mock ligado: 0000 traz lowConfidence', async () => {
+    setMock('true')
+    const { response, body } = await call('0000')
+    assert.equal(response.status, 200)
+    assert.equal(body.alert.lowConfidence, true)
+    assert.equal(harness.calls.length, 0)
   })
 })

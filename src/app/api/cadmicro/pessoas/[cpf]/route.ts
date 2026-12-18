@@ -10,6 +10,7 @@ import {
 } from '@/lib/cadmicro-bff'
 import { signCadmicroVeiculos } from '@/lib/cadmicro-files'
 import { getCadmicroSigningContext } from '@/lib/cadmicro-gcs'
+import { getMockPessoa, shouldServeCadmicroMock } from '@/lib/cadmicro-mock'
 import { parseCpf } from '@/lib/cadmicro-params'
 import { isCadmicroEnabled } from '@/lib/feature-flags'
 import { toCadmicroPessoaOrigem } from '@/types/cadmicro'
@@ -22,6 +23,8 @@ export const dynamic = 'force-dynamic'
  * Pessoa e equipamentos vinculados ao CPF, para a fiscalização da SEOP. As URLs
  * de arquivo do GCS chegam ao navegador só assinadas (15 min): a URL crua nunca
  * sai daqui, e uma URL fora do padrão nunca é assinada.
+ *
+ * Com `CADMICRO_MOCK_DATA=true` devolve fixtures (sem RMI/GCS) para a demo SEOP.
  */
 export async function GET(
   _request: Request,
@@ -33,6 +36,14 @@ export async function GET(
 
   const cpf = parseCpf((await params).cpf)
   if (!cpf) return cadmicroError(CADMICRO_MESSAGES.invalidCpf, 400)
+
+  if (shouldServeCadmicroMock()) {
+    const mock = getMockPessoa(cpf)
+    if (!mock) {
+      return cadmicroError(CADMICRO_MESSAGES.personNotFound, 404)
+    }
+    return cadmicroJson(mock)
+  }
 
   try {
     const response = await getMobilidadeInspectionPeopleCpf(cpf, {
