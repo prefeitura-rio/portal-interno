@@ -145,6 +145,7 @@ const FORBIDDEN = [
 ]
 
 const ORIGINAL_FLAG = process.env.FEATURE_CADMICRO
+const ORIGINAL_MOCK = process.env.CADMICRO_MOCK_DATA
 const original = {
   log: console.log,
   info: console.info,
@@ -166,6 +167,7 @@ beforeEach(() => {
   resetHarness()
   lines = []
   process.env.FEATURE_CADMICRO = 'true'
+  Reflect.deleteProperty(process.env, 'CADMICRO_MOCK_DATA')
   setGcsEnv()
   console.log = capture
   console.info = capture
@@ -178,6 +180,9 @@ afterEach(() => {
   if (ORIGINAL_FLAG === undefined)
     Reflect.deleteProperty(process.env, 'FEATURE_CADMICRO')
   else process.env.FEATURE_CADMICRO = ORIGINAL_FLAG
+  if (ORIGINAL_MOCK === undefined)
+    Reflect.deleteProperty(process.env, 'CADMICRO_MOCK_DATA')
+  else process.env.CADMICRO_MOCK_DATA = ORIGINAL_MOCK
   clearGcsEnv()
   Object.assign(console, original)
 })

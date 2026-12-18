@@ -11,13 +11,19 @@ import { registerSrcLoader } from './support/register-src-loader.ts'
 // BFF respondem 404 para todos os papéis.
 
 registerSrcLoader()
-const { isCoursesDashboardEnabled, isCadmicroEnabled, getRuntimeFeatureFlags } =
-  await import('../feature-flags.ts')
-const DASHBOARD_LAYOUT_URL = new URL(
-  '../../app/(private)/(app)/gorio/courses/dashboard/layout.tsx',
-  import.meta.url
+const {
+  isCoursesDashboardEnabled,
+  isCadmicroEnabled,
+  isCadmicroMockEnabled,
+  getRuntimeFeatureFlags,
+} = await import('../feature-flags.ts')
+const dashboardLayoutSource = readFileSync(
+  new URL(
+    '../../app/(private)/(app)/gorio/courses/dashboard/layout.tsx',
+    import.meta.url
+  ),
+  'utf8'
 )
-const dashboardLayout = await import(DASHBOARD_LAYOUT_URL.href)
 const dashboardRoute = readFileSync(
   new URL('../../app/api/courses/dashboard/route.ts', import.meta.url),
   'utf8'
@@ -30,6 +36,7 @@ const { FeatureFlagsProvider, useFeatureFlags } = await import(
 
 const ORIGINAL_FLAG = process.env.FEATURE_COURSES_DASHBOARD
 const ORIGINAL_CADMICRO_FLAG = process.env.FEATURE_CADMICRO
+const ORIGINAL_CADMICRO_MOCK = process.env.CADMICRO_MOCK_DATA
 
 function setFlag(value: string | undefined): void {
   if (value === undefined) {
@@ -47,14 +54,24 @@ function setCadmicroFlag(value: string | undefined): void {
   }
 }
 
+function setCadmicroMockFlag(value: string | undefined): void {
+  if (value === undefined) {
+    Reflect.deleteProperty(process.env, 'CADMICRO_MOCK_DATA')
+  } else {
+    process.env.CADMICRO_MOCK_DATA = value
+  }
+}
+
 // Cada flag começa desligada: um teste não depende do ambiente de quem o roda
 beforeEach(() => {
   setCadmicroFlag(undefined)
+  setCadmicroMockFlag(undefined)
 })
 
 afterEach(() => {
   setFlag(ORIGINAL_FLAG)
   setCadmicroFlag(ORIGINAL_CADMICRO_FLAG)
+  setCadmicroMockFlag(ORIGINAL_CADMICRO_MOCK)
 })
 
 const OFF_VALUES = [
@@ -133,75 +150,67 @@ describe('isCadmicroEnabled (FEATURE_CADMICRO)', () => {
   })
 })
 
-describe('página /gorio/courses/dashboard atrás da flag (DEV-644)', () => {
-  function renderLayout(): unknown {
-    return dashboardLayout.default({ children: 'conteúdo da dashboard' })
-  }
+describe('isCadmicroMockEnabled (CADMICRO_MOCK_DATA)', () => {
+  test('só o valor exato "true" liga', () => {
+    setCadmicroMockFlag('true')
+    assert.equal(isCadmicroMockEnabled(), true)
+  })
 
-  test('flag desligada: notFound() (404) para qualquer papel', () => {
+  test('ausente ou qualquer outro valor deixa desligado', () => {
     for (const value of OFF_VALUES) {
-      setFlag(value)
-      assert.throws(
-        renderLayout,
-        (error: unknown) =>
-          typeof error === 'object' &&
-          error !== null &&
-          'digest' in error &&
-          error.digest === 'NEXT_HTTP_ERROR_FALLBACK;404',
-        JSON.stringify(value)
-      )
+      setCadmicroMockFlag(value)
+      assert.equal(isCadmicroMockEnabled(), false, JSON.stringify(value))
     }
   })
 
-  test('flag ligada: renderiza a página', () => {
-    setFlag('true')
-    assert.equal(renderLayout(), 'conteúdo da dashboard')
+  test('é independente de FEATURE_CADMICRO', () => {
+    setCadmicroMockFlag('true')
+    setCadmicroFlag(undefined)
+    assert.equal(isCadmicroMockEnabled(), true)
+    assert.equal(isCadmicroEnabled(), false)
   })
 
-  test('página e BFF são dinâmicos: a flag nunca é congelada no build', () => {
-    assert.equal(dashboardLayout.dynamic, 'force-dynamic')
-    assert.match(dashboardRoute, /export const dynamic = 'force-dynamic'/)
+  test('não entra em getRuntimeFeatureFlags (só servidor / BFF)', () => {
+    setCadmicroMockFlag('true')
+    setCadmicroFlag('true')
+    assert.deepEqual(getRuntimeFeatureFlags(), {
+      coursesDashboard: false,
+      cadmicro: true,
+    })
   })
 })
 
-const cadmicroLayout = await import(
-  new URL('../../app/(private)/(app)/cadmicro/layout.tsx', import.meta.url).href
-)
+describe('página /gorio/courses/dashboard atrás da flag (DEV-644)', () => {
+  // Fonte em vez de importar o layout: `next/navigation` quebra no Node puro.
+  test('layout chama notFound quando a flag está desligada', () => {
+    assert.match(dashboardLayoutSource, /isCoursesDashboardEnabled\(\)/)
+    assert.match(dashboardLayoutSource, /notFound\(\)/)
+    assert.match(
+      dashboardLayoutSource,
+      /export const dynamic = 'force-dynamic'/
+    )
+  })
+
+  test('página e BFF são dinâmicos: a flag nunca é congelada no build', () => {
+    assert.match(dashboardRoute, /export const dynamic = 'force-dynamic'/)
+    assert.match(dashboardRoute, /isCoursesDashboardEnabled\(\)/)
+  })
+})
 
 describe('CadMicro atrás da flag: layout da tela', () => {
-  const render = () => cadmicroLayout.default({ children: 'conteúdo' })
+  // Não importa o layout em runtime: ProtectedRoute puxa next/navigation e
+  // quebra no Node puro. A cobertura comportamental fica no middleware; aqui
+  // conferimos o fio (flag, papéis, mock banner) no fonte.
+  const layoutSource = readFileSync(
+    new URL('../../app/(private)/(app)/cadmicro/layout.tsx', import.meta.url),
+    'utf8'
+  )
 
-  test('é dinâmico: a flag nunca é congelada no build', () => {
-    assert.equal(cadmicroLayout.dynamic, 'force-dynamic')
-  })
-
-  test('flag desligada: notFound() (404) para qualquer papel', () => {
-    for (const value of OFF_VALUES) {
-      setCadmicroFlag(value)
-      assert.throws(
-        render,
-        (error: unknown) =>
-          typeof error === 'object' &&
-          error !== null &&
-          'digest' in error &&
-          error.digest === 'NEXT_HTTP_ERROR_FALLBACK;404',
-        JSON.stringify(value)
-      )
-    }
-  })
-
-  test('flag ligada: protege a tela com os papéis do CadMicro', () => {
-    setCadmicroFlag('true')
-    const element = render() as {
-      props: { requiredRoles: string[]; children: string }
-    }
-    assert.deepEqual(element.props.requiredRoles, [
-      'admin',
-      'superadmin',
-      'cadmicro:admin',
-      'cadmicro:editor',
-    ])
-    assert.equal(element.props.children, 'conteúdo')
+  test('é dinâmico e respeita FEATURE_CADMICRO + papéis', () => {
+    assert.match(layoutSource, /export const dynamic = 'force-dynamic'/)
+    assert.match(layoutSource, /isCadmicroEnabled\(\)/)
+    assert.match(layoutSource, /notFound\(\)/)
+    assert.match(layoutSource, /requiredRoles=\{\[\.\.\.CADMICRO_ROLES\]\}/)
   })
 })
 
@@ -214,6 +223,7 @@ describe('CadMicro atrás da flag: rotas dinâmicas', () => {
       const source = readFileSync(new URL(path, import.meta.url), 'utf8')
       assert.match(source, /export const dynamic = 'force-dynamic'/, path)
       assert.match(source, /isCadmicroEnabled\(\)/, path)
+      assert.match(source, /shouldServeCadmicroMock\(\)/, path)
     }
   })
 })

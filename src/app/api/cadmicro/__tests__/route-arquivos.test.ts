@@ -21,6 +21,7 @@ resetHarness()
 const { POST } = await import('../arquivos/route.ts')
 
 const ORIGINAL_FLAG = process.env.FEATURE_CADMICRO
+const ORIGINAL_MOCK = process.env.CADMICRO_MOCK_DATA
 const originalFetch = globalThis.fetch
 const originalConsole = { ...console }
 
@@ -47,6 +48,7 @@ beforeEach(() => {
     return upstream()
   }) as typeof fetch
   setFlag('true')
+  Reflect.deleteProperty(process.env, 'CADMICRO_MOCK_DATA')
   setGcsEnv()
   console.warn = () => {}
   console.error = () => {}
@@ -55,6 +57,9 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = originalFetch
   setFlag(ORIGINAL_FLAG)
+  if (ORIGINAL_MOCK === undefined)
+    Reflect.deleteProperty(process.env, 'CADMICRO_MOCK_DATA')
+  else process.env.CADMICRO_MOCK_DATA = ORIGINAL_MOCK
   clearGcsEnv()
   Object.assign(console, originalConsole)
 })

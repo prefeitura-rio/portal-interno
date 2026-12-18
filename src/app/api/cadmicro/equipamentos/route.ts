@@ -8,6 +8,7 @@ import {
   mapRmiStatus,
   responseForRmiException,
 } from '@/lib/cadmicro-bff'
+import { getMockSerie, shouldServeCadmicroMock } from '@/lib/cadmicro-mock'
 import { parseSerialNumber } from '@/lib/cadmicro-params'
 import { isCadmicroEnabled } from '@/lib/feature-flags'
 import { toCadmicroSerie } from '@/types/cadmicro'
@@ -19,6 +20,8 @@ export const dynamic = 'force-dynamic'
  * Cadastros de um número de série (busca exata) e o alerta de duplicidade. É um
  * indício a conferir, nunca prova de furto. Não assina arquivos: a lista não
  * mostra imagens, que ficam na tela do dono.
+ *
+ * Com `CADMICRO_MOCK_DATA=true` devolve fixtures (sem RMI) para a demo SEOP.
  */
 export async function GET(request: Request) {
   if (!isCadmicroEnabled()) {
@@ -29,6 +32,10 @@ export async function GET(request: Request) {
     new URL(request.url).searchParams.get('serie')
   )
   if (!serial) return cadmicroError(CADMICRO_MESSAGES.invalidSerial, 400)
+
+  if (shouldServeCadmicroMock()) {
+    return cadmicroJson(getMockSerie(serial))
+  }
 
   try {
     const response = await getMobilidadeInspectionVehicles(
