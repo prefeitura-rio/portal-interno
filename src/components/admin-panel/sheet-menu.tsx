@@ -24,7 +24,7 @@ export function SheetMenu() {
         className="sm:w-72 px-3 h-full flex flex-col min-h-0"
         side="left"
       >
-        <SheetHeader className="p-0 pt-2">
+        <SheetHeader className="shrink-0 p-0 pt-2">
           <Link href="/" className="flex items-center gap-2 mx-1 mb-1 pr-8">
             <PrefLogo fill="var(--primary)" className="w-20 h-auto shrink-0" />
             <SheetTitle className="font-bold text-lg whitespace-nowrap">
@@ -32,9 +32,7 @@ export function SheetMenu() {
             </SheetTitle>
           </Link>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto">
-          <Menu isOpen compactTop />
-        </div>
+        <Menu isOpen compactTop />
       </SheetContent>
     </Sheet>
   )
