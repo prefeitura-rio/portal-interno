@@ -28,14 +28,14 @@ export function Sidebar() {
         <Link
           href="/"
           className={cn(
-            'flex items-center mx-1 mb-1 transition-transform ease-in-out duration-300',
+            'flex items-center gap-2 mx-1 mb-1 transition-transform ease-in-out duration-300',
             !getOpenState() ? 'translate-x-1' : 'translate-x-0'
           )}
         >
-          <PrefLogo fill="var(--primary)" className="w-30 h-auto" />
+          <PrefLogo fill="var(--primary)" className="w-20 h-auto shrink-0" />
           <h1
             className={cn(
-              'font-bold text-lg whitespace-nowrap transition-[transform,opacity,display] ease-in-out duration-300',
+              'font-bold text-lg whitespace-nowrap shrink-0 transition-[transform,opacity,display] ease-in-out duration-300',
               !getOpenState()
                 ? '-translate-x-96 opacity-0 hidden'
                 : 'translate-x-0 opacity-100'

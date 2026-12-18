@@ -25,9 +25,9 @@ export function SheetMenu() {
         side="left"
       >
         <SheetHeader className="p-0 pt-2">
-          <Link href="/" className="flex items-center mx-1 mb-1 pr-8">
-            <PrefLogo fill="var(--primary)" className="w-30 h-auto" />
-            <SheetTitle className="font-bold text-lg">
+          <Link href="/" className="flex items-center gap-2 mx-1 mb-1 pr-8">
+            <PrefLogo fill="var(--primary)" className="w-20 h-auto shrink-0" />
+            <SheetTitle className="font-bold text-lg whitespace-nowrap">
               Portal interno
             </SheetTitle>
           </Link>
