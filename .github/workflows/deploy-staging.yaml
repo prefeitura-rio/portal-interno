@@ -9,7 +9,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: staging
-    needs: []
+    concurrency:
+      group: portal-interno-staging-bluegreen
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: write
       packages: write
@@ -93,12 +96,6 @@ jobs:
         with:
           version: latest
 
-      - name: Install Argo Rollouts kubectl plugin
-        run: |
-          curl -fLO https://github.com/argoproj/argo-rollouts/releases/latest/download/kubectl-argo-rollouts-linux-amd64
-          chmod +x ./kubectl-argo-rollouts-linux-amd64
-          sudo mv ./kubectl-argo-rollouts-linux-amd64 /usr/local/bin/kubectl-argo-rollouts
-
       - name: Configure kubectl for GKE (Staging)
         run: gcloud container clusters get-credentials --dns-endpoint application --zone=us-central1 --project="${{ vars.GCP_PROJECT_ID }}"
 
@@ -109,75 +106,12 @@ jobs:
             -p="{\"spec\":{\"source\":{\"kustomize\":{\"images\":[\"$IMAGE_NAME:$COMMIT_HASH@$DIGEST\"]}}}}"
           echo "✅ ArgoCD Application updated"
 
-      - name: Wait for ArgoCD sync and blue-green preview
-        if: steps.check-k8s-only.outputs.k8s_only != 'true'
-        timeout-minutes: 10
-        run: |
-          echo "Waiting for ArgoCD to sync and create blue-green preview..."
-          echo "Expected image: $IMAGE_NAME:$COMMIT_HASH@$DIGEST"
-
-          for i in {1..60}; do
-            CURRENT_IMAGE=$(kubectl get rollout portal-interno -n portal-interno -o jsonpath='{.spec.template.spec.containers[0].image}')
-            SYNC_STATUS=$(kubectl get application portal-interno -n argocd -o jsonpath='{.status.sync.status}')
-
-            echo "Attempt $i/60: Image=$CURRENT_IMAGE, ArgoCD Sync=$SYNC_STATUS"
-
-            if [[ "$CURRENT_IMAGE" == "$IMAGE_NAME:$COMMIT_HASH@$DIGEST" ]]; then
-              echo "✅ Rollout spec updated with new image!"
-              break
-            fi
-
-            if [ $i -eq 60 ]; then
-              echo "❌ Timeout waiting for rollout image update"
-              echo "Expected: $IMAGE_NAME:$COMMIT_HASH@$DIGEST"
-              echo "Got: $CURRENT_IMAGE"
-              kubectl get application portal-interno -n argocd -o yaml
-              kubectl get rollout portal-interno -n portal-interno -o yaml
-              exit 1
-            fi
-
-            sleep 5
-          done
-
-          echo "Waiting for rollout to reach Paused phase (preview healthy)..."
-          for i in {1..60}; do
-            PHASE=$(kubectl get rollout portal-interno -n portal-interno -o jsonpath='{.status.phase}' 2>/dev/null || echo "")
-            echo "Attempt $i/60: Rollout phase=$PHASE"
-            if [ "$PHASE" = "Paused" ]; then
-              echo "✅ Preview is healthy and ready to promote"
-              break
-            fi
-            if [ "$PHASE" = "Degraded" ] || [ "$PHASE" = "Aborted" ]; then
-              echo "❌ Rollout entered $PHASE state"
-              kubectl argo rollouts get rollout portal-interno -n portal-interno
-              exit 1
-            fi
-            if [ $i -eq 60 ]; then
-              echo "Timeout waiting for rollout to reach Paused state"
-              kubectl argo rollouts get rollout portal-interno -n portal-interno
-              exit 1
-            fi
-            sleep 5
-          done
-
-          kubectl argo rollouts get rollout portal-interno -n portal-interno
-
       # E2E tests temporarily disabled — re-enable once tests are stable
 
-      - name: Promote to active
+      - name: Wait for expected preview and promote to active
         if: steps.check-k8s-only.outputs.k8s_only != 'true' && success()
-        run: |
-          echo "✅ Preview healthy — promoting to active..."
-          kubectl argo rollouts promote portal-interno -n portal-interno
-          kubectl argo rollouts status portal-interno -n portal-interno --timeout=5m
-
-      - name: Abort on failure
-        if: steps.check-k8s-only.outputs.k8s_only != 'true' && failure()
-        run: |
-          echo "❌ Aborting rollout..."
-          kubectl argo rollouts abort portal-interno -n portal-interno || true
-          echo "Rollout aborted. Preview discarded. Active service unchanged."
-          exit 1
+        timeout-minutes: 16
+        run: bash .github/scripts/staging-bluegreen.sh deploy "$IMAGE_NAME:$COMMIT_HASH@$DIGEST"
 
       - name: Create deployment summary
         if: always() && steps.check-k8s-only.outputs.k8s_only != 'true'
@@ -188,7 +122,7 @@ jobs:
           if [ "${{ job.status }}" = "success" ]; then
             echo "### ✅ Deployed and promoted to active" >> $GITHUB_STEP_SUMMARY
           else
-            echo "### ❌ Deployment failed — rollout aborted, active service unchanged" >> $GITHUB_STEP_SUMMARY
+            echo "### ❌ Deployment failed — automatic abort not attempted" >> $GITHUB_STEP_SUMMARY
           fi
 
       - name: Send Discord notification
@@ -205,7 +139,7 @@ jobs:
             DESC="Health check passed and deployment promoted to active service."
           else
             EMOJI="❌"; TEXT="Failed"; COLOR="15158332"
-            DESC="Health check failed. Rollout aborted. Active service unchanged."
+            DESC="Deployment did not complete. Automatic abort not attempted; check the current Rollout."
           fi
           curl -sf -H "Content-Type: application/json" -d "{
             \"embeds\": [{
