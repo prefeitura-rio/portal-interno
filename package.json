@@ -73,7 +73,7 @@
     "react-dom": "19.2.7",
     "react-easy-crop": "^6.2.3",
     "react-google-recaptcha-v3": "^1.11.0",
-    "react-hook-form": "^7.62.0",
+    "react-hook-form": "^7.94.0",
     "react-hot-toast": "^2.5.2",
     "react-markdown": "^10.1.0",
     "react-pdf": "^10.5.0",
